@@ -5,6 +5,10 @@ public class States {
     //Declares initial-final state
     private String stateName;
 
+    public States(String stateName){
+        this.stateName=stateName;
+    }
+
 
     public String getStateName() {
         return stateName;

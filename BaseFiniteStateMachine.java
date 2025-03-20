@@ -53,7 +53,7 @@ public class BaseFiniteStateMachine {
                 finalStates();
                 break;
             case 9:
-                states();
+                states(commandArr);
                 break;
             case 10:
                 symbols(commandArr);
@@ -63,6 +63,9 @@ public class BaseFiniteStateMachine {
                 break;
         }
     }
+
+
+
     private void symbols(String[] commandArr){
         Iterator<Symbols> symbolsIterator = symbols.iterator();
         if (commandArr.length == 1){
@@ -73,7 +76,41 @@ public class BaseFiniteStateMachine {
             //fill!
         }
     }
-    private void states(){};
+    private void states(String[] commandArr){
+        String[] line= commandArr[0].split(" ");//command de dahil şu anda
+        if(line.length==1){
+            boolean isFirst=true;
+            for(States state:states){
+                if(!isFirst) System.out.println(",");
+                System.out.println(state.getStateName());
+                isFirst=false;
+            }
+        }
+        int length=line.length;//bu states arrayinin 0.indexi command o yuzden index olarak i=1den baslıcam statelerin sayısı için
+        List<String> invalidStates=new ArrayList<>();
+        boolean isValid=true;
+        for(int i=1;i<length;i++){ //alphanumeric kontrolü for içinde yapılıyor
+            for(char c:line[i].toCharArray()){
+                if(!Character.isLetterOrDigit(c)) {
+                    invalidStates.add(line[i]);
+                    isValid = false;
+                }else{
+                    States temp=new States(line[i]);
+                    if (!states.add(temp)) System.out.println("Warning: "+temp.getStateName()+ " was already declared as a state");
+                }
+            }
+        }
+        if(!isValid){
+            System.out.print("Warning: invalid states ");
+            for (int i = 0; i < invalidStates.size(); i++) {
+                System.out.print(invalidStates.get(i));
+                if (i < invalidStates.size() - 1)   System.out.print(", "); // Son eleman değilse virgül koyuyo
+            }
+        }
+
+    };
+
+
     private void finalStates(){};
     private void initialStates(){};
     private void transitions(){};

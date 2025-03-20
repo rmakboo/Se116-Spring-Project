@@ -7,6 +7,7 @@ public class Main {
         while (fsm.isRunning()){
             text = fsm.getInput();
             fsm.commandChecker(fsm.inputModifier(text));
+
         }
 
     }
