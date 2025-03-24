@@ -136,8 +136,78 @@ public class BaseFiniteStateMachine {
     }
     public void execute(){
     }
-    public void print(){
+     public void print( ) {
+        ArrayList<Symbols> symbolsArrayList =  new ArrayList<>();
+        for(Symbols symbolsFor : symbols)
+        {
+            symbolsArrayList.add(symbolsFor);
+          }
+        int sizeSymbol=symbolsArrayList.size();
+        System.out.print("SYMBOLS{");
+        for (int i=0; i<sizeSymbol; i++)
+        {
+            System.out.print(symbolsArrayList.get(i).getSymbolName());
+            if (i<sizeSymbol -1)
+            {
+                System.out.print(",");
+            }
+        }
+        System.out.print("}");
+
+        ArrayList<States> statesArrayList=new ArrayList<>();
+        for(States statesFor : states)
+        {
+            statesArrayList.add(statesFor);
+
+        }
+        int statesSize= statesArrayList.size();
+
+        System.out.print("STATES{");
+        for(int i=0; i<statesSize; i++)
+        {
+            System.out.print(statesArrayList.get(i).getStateName());
+            if (i<statesSize-1)
+            {
+                System.out.print(",");
+            }
+
+        }
+        System.out.print("}");
+        System.out.println("INITIAL STATE " + initialState.getStateName());
+        System.out.print("FINAL STATES{");
+        boolean FlagFINAL =true;
+        for (int i = 0; i < statesSize; i++) {
+
+            if (statesArrayList.get(i).isFinalState()) {
+                if (FlagFINAL)
+                {
+                    System.out.print(statesArrayList.get(i).getStateName());
+                    FlagFINAL =false;
+                }
+
+                else {System.out.print(","+statesArrayList.get(i).getStateName());
+                    FlagFINAL =false;}
+            }
+
+        }
+        System.out.print("}");
+
+          List<Transitions> TransitionsList = new ArrayList<>(transitions);
+          int transSize= TransitionsList.size();
+        System.out.print("TRANSITIONS {");
+        for (int i=0; i<transSize; i++)
+        {
+            System.out.print(TransitionsList.get(i).getSymbol().getSymbolName()+" ");
+            System.out.print(TransitionsList.get(i).getCurrentState().getStateName()+" ");
+            System.out.print(TransitionsList.get(i).getFinalState().getStateName());
+            if (i<transSize-1)
+            {
+                System.out.print(",");
+            }
+        }
+        System.out.println("}");
     }
+
     public void compile(){
     }
     public void clear(){
