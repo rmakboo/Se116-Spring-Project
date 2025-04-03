@@ -257,7 +257,11 @@ public class BaseFiniteStateMachine {
                 innerMap = new HashMap<>();
                 transitions.put(initialStateObj, innerMap);
             }
+
+            if (innerMap.containsKey(symbolObj)) {
                 System.out.println("Warning: transition already exists for <" + symbol + ", " + currentState + ">.");
+            }
+            innerMap.put(symbolObj, finalStateObj);
 
         }
 
