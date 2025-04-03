@@ -185,54 +185,81 @@ public class BaseFiniteStateMachine {
 
     private void transitions(String[] commandArr){
 
-        //command uzunluğu 4 olmali kontrol nerede edilecek?
-        String symbol= commandArr[0];
-        String currentState= commandArr[1];
-        String finalState= commandArr[2];
-        Symbols symbolObj=null;
-        States initialStateObj=null;
-        States finalStateObj=null;
+        String[] detail = commandArr[1].split(",");
 
-        boolean isSymbolExist=false;
-        for(Symbols currentSymbol: symbols){
-            if(currentSymbol.getSymbolName().equals(symbol)) {
-                symbolObj=currentSymbol;
-                isSymbolExist=true;
-                break;
+        for(String data: detail) {
+            if (data.trim().isEmpty()) continue;
+            String[] details = data.trim().split(" ");
+            if (details.length != 3) {
+                System.out.println("Invalid transition format: " + data.trim());
+                continue;
             }
-        }
-        if(!isSymbolExist) System.out.println("invalid symbol "+ symbol);
-
-
-
-
-        boolean isCurrentStateExist=false;
-        boolean isFinalStateExist=false;
-        for(States state: states){
-            if(state.getStateName().equals(currentState)){
-                initialStateObj=state;
-                isCurrentStateExist=true;
+            String symbol = details[0];
+            if (symbol.length()!=1|| !isAlphaNumeric(symbol)) {
+                System.out.println("invalid symbol " + symbol + " (must be 1 alphanumeric character)");
+                continue;
             }
-            if(state.getStateName().equals(finalState)) {
-                finalStateObj=state;
-                isFinalStateExist=true;
+            String currentState = details[1];
+            if (!isAlphaNumeric(currentState)) {
+                System.out.println("invalid state " + currentState + " (must be alphanumeric)");
+                continue;
             }
+
+            String finalState = details[2];
+            if (!isAlphaNumeric(finalState)) {
+                System.out.println("invalid state " + finalState + " (must be alphanumeric)");
+                continue;
+            }
+
+            Symbols symbolObj = null;
+            States initialStateObj = null;
+            States finalStateObj = null;
+
+
+            for (Symbols currentSymbol : symbols) {
+                if (currentSymbol.getSymbolName().equals(symbol)) {
+                    symbolObj = currentSymbol;
+
+                    break;
+                }
+            }
+            if (symbolObj == null) {
+                System.out.println("invalid symbol " + symbol);
+                continue;
+            }
+
+
+            for (States state : states) {
+                if (state.getStateName().equals(currentState)) {
+                    initialStateObj = state;
+
+                }
+                if (state.getStateName().equals(finalState)) {
+                    finalStateObj = state;
+
+                }
+            }
+            if (initialStateObj == null){
+                System.out.println("invalid state " + currentState);
+                continue;
+            }
+
+            if (finalStateObj == null) {
+                System.out.println("invalid state " + finalState);
+                continue;
+            }
+            //yukarıda sembol ve statelerin varligi kontrol edildi
+
+
+
+            Map<Symbols, States> innerMap = transitions.get(initialStateObj);
+            if (innerMap == null) {
+                innerMap = new HashMap<>();
+                transitions.put(initialStateObj, innerMap);
+            }
+                System.out.println("Warning: transition already exists for <" + symbol + ", " + currentState + ">.");
+
         }
-        if(!isCurrentStateExist) System.out.println("invalid state "+ currentState);
-
-        if(!isFinalStateExist) System.out.println("invalid state "+ finalState);
-        //yukarıda sembol ve statelerin varligi kontrol edildi
-
-        Map<Symbols,States> innerMap= transitions.get(initialStateObj);
-        if(innerMap==null){
-            innerMap=new HashMap<>();
-            transitions.put(initialStateObj,innerMap);
-        }
-
-        if(innerMap.containsKey(symbolObj)){
-            System.out.println("Warning: transition already exists for <"+ symbol+", "+ currentState+">.");
-        }
-
 
 
     };
