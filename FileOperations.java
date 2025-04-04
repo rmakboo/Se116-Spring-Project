@@ -29,12 +29,18 @@ public class FileOperations {
             System.out.println("LOGGING was already DISABLED");
         }
     }
-    public void writeToLog(String text)
-    {
-
+    public void writeToLog(String text) {
+        if (logActive && logWriter != null) {
+            try {
+                logWriter.write(text + System.lineSeparator()); 
+                logWriter.flush(); 
+            } catch (IOException e) {
+                System.out.println("ERROR: Failed to write to log file");
+            }
+        }
     }
 
-
-
-    //Load operation
+    public boolean isLogActive() {
+        return logActive;
+    }
 }
