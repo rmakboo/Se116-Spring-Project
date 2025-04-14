@@ -5,7 +5,7 @@ public class BaseFiniteStateMachine {
     private String[] acceptableCommands;
     private boolean running;
     private Set<Symbols> symbols = new HashSet<>();
-    private Map<States, Map<Symbols, States>> transitions = new HashMap<>();
+    private Map<States, Map<Symbols, States>> transitions = new HashMap<>();//daha efektif bir kullanım?
     private Set<States> states = new HashSet<>();
     private States initialState;
 
@@ -89,7 +89,7 @@ public class BaseFiniteStateMachine {
             //fill!
         }
     }
-    private void states(String[] commandArr){
+    private void states(String[] commandArr){//eksik var mı kontrol edilmedi
         String[] line= commandArr[0].split(" ");//command de dahil şu anda
         if(line.length==1){
             boolean isFirst=true;
@@ -183,7 +183,7 @@ public class BaseFiniteStateMachine {
         }
     }//✅
 
-    private void transitions(String[] commandArr){
+    private void transitions(String[] commandArr){  //eksik var mı kontrol edilmedi
 
         String[] detail = commandArr[1].split(",");
 
@@ -345,7 +345,7 @@ public class BaseFiniteStateMachine {
         }
         System.out.print("}");
 
-          List<Transitions> TransitionsList = new ArrayList<>(transitions);
+          List<Transitions> TransitionsList = new ArrayList<>(transitions);//Bu kısım kontrol edilmeli değişikliğe gidilmiştir
           int transSize= TransitionsList.size();
         System.out.print("TRANSITIONS {");
         for (int i=0; i<transSize; i++)
