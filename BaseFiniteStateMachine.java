@@ -1,3 +1,8 @@
+
+
+import java.io.FilenameFilter;
+import java.io.IOException;
+
 import java.util.*;
 
 public class BaseFiniteStateMachine {
@@ -8,64 +13,90 @@ public class BaseFiniteStateMachine {
     private Map<States, Map<Symbols, States>> transitions = new HashMap<>();//daha efektif bir kullanım?
     private Set<States> states = new HashSet<>();
     private States initialState;
+    private FileOperations logger = new FileOperations();
 
-
-    public BaseFiniteStateMachine(){
+    public BaseFiniteStateMachine() {
         //Clear, Execute , Exit , Print and Compile methods
         //The system that waits for input
         this.running = true;
-        this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile","load","transitions","initial-state","final-states","states","symbols"};
+        this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile", "load", "transitions", "initial-state", "final-states", "states", "symbols", "log"};
     }
 
-    public void commandChecker(String[] commandArr){
+    public void commandChecker(String[] commandArr, String orginalCommand) throws IOException {
         String command = commandArr[0].split(" ")[0];
         commandArr = commandArr[0].split(" ");
         int switchIndex = acceptableCommands.length;
-        for (int i = 0; i < acceptableCommands.length; i++){
-            if (command.equals(acceptableCommands[i])){
+        for (int i = 0; i < acceptableCommands.length; i++) {
+            if (command.equals(acceptableCommands[i])) {
                 switchIndex = i;
             }
         }
-        switch (switchIndex) {
-            case 0:
-                clear();
-                break;
-            case 1:
-                execute();
-                break;
-            case 2:
-                exit();
-                break;
-            case 3:
-                print();
-                break;
-            case 4:
-                compile();
-                break;
-            case 5:
-                load();
-                break;
-            case 6:
-                transitions(commandArr);
-                break;
-            case 7:
-                initialState(commandArr);
-                break;
-            case 8:
-                finalState(commandArr);
-                break;
-            case 9:
-                states(commandArr);
-                break;
-            case 10:
-                symbols(commandArr);
-                break;
-            default:
-                System.out.println("Warning: invalid command");
-                break;
+        if (logger.isLogActive()) {
+            logger.writeToLog("User: " + orginalCommand);
 
         }
+
+
+        switch(switchIndex)
+
+    {
+        case 0:
+            clear();
+            break;
+        case 1:
+            execute();
+            break;
+        case 2:
+            exit();
+            break;
+        case 3:
+            print();
+            break;
+        case 4:
+            compile();
+            break;
+        case 5:
+            load(commandArr);
+            break;
+        case 6:
+            transitions(commandArr);
+            break;
+        case 7:
+            initialState(commandArr);
+            break;
+        case 8:
+            finalState(commandArr);
+            break;
+        case 9:
+            states(commandArr);
+            break;
+        case 10:
+            symbols(commandArr);
+            break;
+        case 11:
+            logOperation(commandArr);
+            break;
+        default:
+            System.out.println("Warning: invalid command");
+            break;
+
+
+
     }
+}
+
+    private void logOperation(String[] commandArr) throws IOException {
+        if (commandArr.length==1)
+        {
+           logger.logStop();
+        }
+        else if (commandArr.length>=2)
+        {
+            logger.logStop();
+            logger.log(commandArr[1]);
+        }
+    }
+
     public boolean isAlphaNumeric(String text) {
         char[] characters = text.toCharArray();
         for (char character : characters) {
@@ -267,7 +298,20 @@ public class BaseFiniteStateMachine {
 
 
     };
-    private void load(){};
+    private void load(String[] commandArr){
+        String filename=commandArr[1];
+        if (filename.endsWith(".txt"))
+        {
+                logger.readFromTextFile(filename);
+
+        }
+        else if (filename.endsWith(".fs")) {
+            logger.readFromBinaryFile(filename);
+        }
+        else {
+            System.out.println("LOAD Warning Invalid Value");
+        }
+    }
 
     public String getInput(){
         Scanner input = new Scanner(System.in);
@@ -345,21 +389,21 @@ public class BaseFiniteStateMachine {
         }
         System.out.print("}");
 
-          List<Transitions> TransitionsList = new ArrayList<>(transitions);//Bu kısım kontrol edilmeli değişikliğe gidilmiştir
-          int transSize= TransitionsList.size();
-        System.out.print("TRANSITIONS {");
-        for (int i=0; i<transSize; i++)
-        {
-            System.out.print(TransitionsList.get(i).getSymbol().getSymbolName()+" ");
-            System.out.print(TransitionsList.get(i).getCurrentState().getStateName()+" ");
-            System.out.print(TransitionsList.get(i).getFinalState().getStateName());
-            if (i<transSize-1)
-            {
-                System.out.print(",");
-            }
-        }
-        System.out.println("}");
-    }
+         System.out.print("TRANSITIONS {");
+         boolean first = true;
+         for (States current : transitions.keySet()) { //ArrayList Map ile degistirildi
+             Map<Symbols, States> innerMap = transitions.get(current);
+             for (Symbols symbol : innerMap.keySet()) {
+                 States next = innerMap.get(symbol);
+
+                 if (!first) System.out.print(", ");
+                 System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + next.getStateName());
+                 first = false;
+             }
+         }
+         System.out.println("}");
+
+     }
 
     public void compile(){
     }
