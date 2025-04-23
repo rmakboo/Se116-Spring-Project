@@ -1,6 +1,7 @@
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
+import java.util.List;
 
 public class FileOperations {
     private boolean logActive;
@@ -43,4 +44,19 @@ public class FileOperations {
     public boolean isLogActive() {
         return logActive;
     }
+
+    //dosyalari binary sistemine cevirip geri yuklicak LOAD sistemi
+    //dosya BaseFiniteStateMachine.load() kisminda kontrol edilcek (yapildi ama yine kontrol et)
+
+    List<String> readFromTextFile(String filename)
+    {
+
+    }
+
+
+    BaseFiniteStateMachine readFromBinaryFile(String filename)
+    {
+
+    }
+
 }
