@@ -1,14 +1,17 @@
+mport java.io.IOException;
 
+public static void main(String[] args) {
+    BaseFiniteStateMachine fsm = new BaseFiniteStateMachine();
 
-public class Main {
-    public static void main(String[] args) {
-        BaseFiniteStateMachine fsm = new BaseFiniteStateMachine();
-        String text = "";
-        while (fsm.isRunning()){
-            text = fsm.getInput();
-            fsm.commandChecker(fsm.inputModifier(text));
-
+    while (fsm.isRunning()) {
+        String text = fsm.getInput();
+        String[] commands = fsm.inputModifier(text);
+        for (String cmd : commands) {
+            try {
+                fsm.commandChecker(new String[]{cmd}, text);
+            } catch (IOException e) {
+                System.out.println("ERROR: " + e.getMessage());
+            }
         }
-
     }
 }
