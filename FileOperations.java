@@ -45,18 +45,27 @@ public class FileOperations {
         return logActive;
     }
 
-    //dosyalari binary sistemine cevirip geri yuklicak LOAD sistemi
-    //dosya BaseFiniteStateMachine.load() kisminda kontrol edilcek (yapildi ama yine kontrol et)
-
-    List<String> readFromTextFile(String filename)
-    {
-
+    public List<String> readFromTextFile(String filename) {
+        List<String> commands = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.trim().isEmpty()) {
+                    commands.add(line.trim());
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("ERROR: Could not read from file: " + filename);
+        }
+        return commands;
     }
 
-
-    BaseFiniteStateMachine readFromBinaryFile(String filename)
-    {
-
+    public BaseFiniteStateMachine readFromBinaryFile(String filename) {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename))) {
+            return (BaseFiniteStateMachine) ois.readObject();
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("ERROR: Could not load FSM from binary file: " + filename);
+            return null;
+        }
     }
-
 }
