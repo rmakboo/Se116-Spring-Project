@@ -298,18 +298,39 @@ public class BaseFiniteStateMachine {
 
 
     };
-    private void load(String[] commandArr){
-        String filename=commandArr[1];
-        if (filename.endsWith(".txt"))
-        {
-                logger.readFromTextFile(filename);
+    private void load(String[] commandArr) {
+        if (commandArr.length < 2) {
+            System.out.println("Warning: LOAD command requires a filename");
+            return;
+        }
 
-        }
-        else if (filename.endsWith(".fs")) {
-            logger.readFromBinaryFile(filename);
-        }
-        else {
-            System.out.println("LOAD Warning Invalid Value");
+        String filename = commandArr[1];
+
+        if (filename.endsWith(".txt")) {
+            List<String> commands = logger.readFromTextFile(filename);
+            if (commands != null) {
+                for (String commandLine : commands) {
+                    if (!commandLine.trim().isEmpty()) {
+                        try {
+                            commandChecker(new String[]{commandLine}, commandLine);
+                        } catch (IOException e) {
+                            System.out.println("Error during command execution: " + commandLine);
+                        }
+                    }
+                }
+            }
+        } else if (filename.endsWith(".fs")) {
+            BaseFiniteStateMachine loadedFSM = logger.readFromBinaryFile(filename);
+            if (loadedFSM != null) {
+                // Mevcut FSM'i güncellemek için alanları kopyalandı
+                this.symbols = loadedFSM.symbols;
+                this.states = loadedFSM.states;
+                this.transitions = loadedFSM.transitions;
+                this.initialState = loadedFSM.initialState;
+                System.out.println("FSM loaded from binary file.");
+            }
+        } else {
+            System.out.println("LOAD Warning: Invalid file extension. Only .txt or .fs allowed.");
         }
     }
 
