@@ -322,15 +322,15 @@ public class BaseFiniteStateMachine {
         } else if (filename.endsWith(".fs")) {
             BaseFiniteStateMachine loadedFSM = logger.readFromBinaryFile(filename);
             if (loadedFSM != null) {
-                // Mevcut FSM'i güncellemek için alanları kopyalandı
+                // Mevcut FSM'i güncellemek için alanları kopyalayalım
                 this.symbols = loadedFSM.symbols;
                 this.states = loadedFSM.states;
                 this.transitions = loadedFSM.transitions;
                 this.initialState = loadedFSM.initialState;
-                System.out.println("FSM loaded from binary file.");
+                System.out.println("FSM loaded from binary file ");
             }
         } else {
-            System.out.println("LOAD Warning: Invalid file extension. Only .txt or .fs allowed.");
+            System.out.println("LOAD Warning: Invalid file extension. Only .txt or .fs allowed ");
         }
     }
 
