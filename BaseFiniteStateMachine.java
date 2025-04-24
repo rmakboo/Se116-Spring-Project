@@ -107,24 +107,40 @@ public class BaseFiniteStateMachine {
     }
 
 
-    private void symbols(String[] commandArr) {
+    private void symbols(String[] commandArr) {//✅
+
         Iterator<Symbols> symbolsIterator = symbols.iterator();
         if (commandArr.length == 1) {
+            // commandArr-->{'SYMBOLS'}
+            //means that 'print symbols'
+
+            boolean isFirst=true;
+
             while (symbolsIterator.hasNext()) {
-                System.out.println(symbolsIterator.next().getSymbolName());
+                if(!isFirst){
+                    System.out.print(", ");
+                }
+                System.out.print(symbolsIterator.next().getSymbolName());
+                isFirst=false;
             }
+            System.out.println();
+
         } else {
+            //commandArr --> { 'SYMBOLS', '1' , '2' , '3' }
             for (int i = commandArr.length - 1; i > 0; i--) {
+
                 boolean isValid = true;
                 String symbolName = commandArr[i];
-                for (Symbols symbol : symbols) {
+
+                for (Symbols symbol : symbols) { //Check redeclaration
                     if (symbol.getSymbolName().equals(symbolName)) {
                         System.out.println("Warning:" + symbolName + " was already declared as a symbol");
                         isValid = false;
                         break;
                     }
                 }
-                if (isValid) {
+                if (isValid) { //new symbol
+
                     if (isAlphaNumeric(symbolName)) {
                         Symbols temp = new Symbols(symbolName);
                         symbols.add(temp);
@@ -136,34 +152,42 @@ public class BaseFiniteStateMachine {
         }
     }//✅
 
-    private void states(String[] commandArr) {//eksik var mı kontrol edilmedi
-        String[] line = commandArr[0].split(" ");//command de dahil şu anda
-        if (line.length == 1) {
+    private void states(String[] commandArr) { //✅
+
+        if (commandArr.length == 1) {
+
+            // commandArr--> {'STATES'}
+
             boolean isFirst = true;
+
             for (States state : states) {
-                if (!isFirst) System.out.println(",");
-                System.out.println(state.getStateName());
+                if (!isFirst) System.out.print(",");
+                System.out.print(state.getStateName());
                 isFirst = false;
             }
-        }
-        int length = line.length;//bu states arrayinin 0.indexi command o yuzden index olarak i=1den baslıcam statelerin sayısı için
-        List<String> invalidStates = new ArrayList<>();
-        String stateName = "";
-        for (int i = 1; i < length; i++) { //alphanumeric kontrolü for içinde yapılıyor
-            boolean isValid = true;
-            if (!isAlphaNumeric(line[i])) {
-                System.out.println("Warning: invalid state " + line[i]);
-                continue;
-            } else {
-                for (States state : states) {
-                    if (state.getStateName().equals(line[i])) {
-                        System.out.println("Warning: " + line[i] + " was already declared as a state");
-                        invalidStates.add(line[i]);
-                        isValid = false;
+            System.out.println();
+        }else {
+
+            //{ 'STATES','Q1','Q2','Q3'}
+            int length = commandArr.length;
+
+            for (int i = 1; i < length; i++) { //alphanumeric check
+                boolean isValid = true;
+                if (!isAlphaNumeric(commandArr[i])) {
+                    System.out.println("Warning: invalid state " + commandArr[i]);
+
+                } else {
+                    for (States state : states) {
+
+                        if (state.getStateName().equals(commandArr[i])) {
+                            System.out.println("Warning: " + commandArr[i] + " was already declared as a state");
+
+                            isValid = false;
+                        }
                     }
-                }
-                if (isValid) {
-                    states.add(new States(line[i]));
+                    if (isValid) { //new State
+                        states.add(new States(commandArr[i]));
+                    }
                 }
             }
         }
@@ -458,3 +482,5 @@ public class BaseFiniteStateMachine {
         states = new HashSet<>();
     }
 }
+
+//‼️states ve symbols print edilirken büyük symbol kücük print ediliyor
