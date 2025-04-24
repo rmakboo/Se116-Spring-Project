@@ -1,8 +1,8 @@
 
-
+import java.io.FileOutputStream;
 import javax.swing.plaf.nimbus.State;
 import java.io.IOException;
-
+import java.io.ObjectOutputStream;
 import java.util.*;
 
 public class BaseFiniteStateMachine {
@@ -498,6 +498,22 @@ public class BaseFiniteStateMachine {
     }
 
     public void compile() {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter a filename to save FSM (with .fs extension): ");
+        String filename = sc.nextLine().trim();
+
+        if (!filename.endsWith(".fs")) {
+            System.out.println("Warning: filename must end with .fs ");
+            return;
+        }
+
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename))) {
+            oos.writeObject(this);
+            System.out.println("FSM successfully saved to " + filename);
+            logger.writeToLog("FSM compiled and saved to " + filename);
+        } catch (IOException e) {
+            System.out.println("ERROR: Failed to save FSM to file ");
+        }
     }
 
     public void clear() {
