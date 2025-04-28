@@ -27,7 +27,7 @@ public class BaseFiniteStateMachine {
 
     public void commandChecker(String[] commandArr, String originalCommand) throws IOException {
         // commandArr = ['Symbols','1' ,'2','3']
-        String command = commandArr[0].split(" ")[0];
+        String command = commandArr[0].split(" ")[0].toLowerCase();
         //Specialized for transitions method
         if (command.equals("transitions")) {
             commandArr = commandArr[0].split(command + " ");
@@ -62,7 +62,7 @@ public class BaseFiniteStateMachine {
                 print();
                 break;
             case 4:
-                compile();
+                compile(commandArr);
                 break;
             case 5:
                 load(commandArr);
@@ -205,36 +205,41 @@ public class BaseFiniteStateMachine {
         } else {
             List<String> invalidFinalState = new ArrayList<>();
             for (int i = 1; i < commandArr.length; i++) {
-                State finalState = new State(commandArr[i]);
-                if (!isAlphaNumeric(finalState.getStateName())) {
-                    invalidFinalState.add(finalState.getStateName());
+                String stateName = commandArr[i];
+                if (!isAlphaNumeric(stateName)) {
+                    invalidFinalState.add(stateName);
                 } else {
-                    //Checks whether the given state is already declined
-
                     boolean isAlreadyDeclared = false;
                     for (State state : states) {
-                        if (finalState.getStateName().equals(state.getStateName())) {
-                            System.out.println("Warning : " + finalState.getStateName() + " was already declared as a state");
+                        if (state.getStateName().equals(stateName)) {
+                            if (!state.isFinalState()) {
+                                state.setFinalState(true); // mevcutsa final yap
+                                System.out.println("Warning: " + stateName + " was already declared as a state, now marked as final state");
+                            } else {
+                                System.out.println("Warning: " + stateName + " was already declared as final state");
+                            }
                             isAlreadyDeclared = true;
                             break;
                         }
                     }
                     if (!isAlreadyDeclared) {
-                        finalState.setFinalState(true);
-                        states.add(finalState);
-                        System.out.print(finalState.getStateName() + " declared as a state");
+                        State newFinalState = new State(stateName);
+                        newFinalState.setFinalState(true);
+                        states.add(newFinalState);
+                        System.out.println(newFinalState.getStateName() + " declared as a final state");
                     }
-
                 }
             }
-            boolean isFirst = true;
-            for (String invalidState : invalidFinalState) {
-                if (!isFirst) System.out.print(",");
-                isFirst = false;
-                System.out.print(invalidState);
+            if (!invalidFinalState.isEmpty()) {
+                System.out.print("Warning: invalid states ");
+                boolean isFirst = true;
+                for (String invalidState : invalidFinalState) {
+                    if (!isFirst) System.out.print(",");
+                    System.out.print(invalidState);
+                    isFirst = false;
+                }
+                System.out.println();
             }
-            System.out.println();
-
         }
     }//✅
 
@@ -284,17 +289,13 @@ public class BaseFiniteStateMachine {
 
             // Check if symbol is valid
             if (symbolStr.length() != 1 || !isAlphaNumeric(symbolStr)) {
-                System.out.println("invalid symbol " + symbolStr + " (must be 1 alphanumeric character)");
+                System.out.println("Warning: invalid symbol " + symbolStr);
                 continue;
             }
 
             // Check if states are valid
-            if (!isAlphaNumeric(currentStateStr)) {
-                System.out.println("invalid state " + currentStateStr + " (must be alphanumeric)");
-                continue;
-            }
-            if (!isAlphaNumeric(nextStateStr)) {
-                System.out.println("invalid state " + nextStateStr + " (must be alphanumeric)");
+            if (!isAlphaNumeric(currentStateStr) || !isAlphaNumeric(nextStateStr)) {
+                System.out.println("Warning: invalid state(s) in transition " + entry);
                 continue;
             }
 
@@ -307,7 +308,7 @@ public class BaseFiniteStateMachine {
                 }
             }
             if (symbolObj == null) {
-                System.out.println("invalid symbol " + symbolStr);
+                System.out.println("Warning: invalid symbol " + symbolStr);
                 continue;
             }
 
@@ -325,11 +326,11 @@ public class BaseFiniteStateMachine {
             }
 
             if (currentStateObj == null) {
-                System.out.println("invalid state " + currentStateStr);
+                System.out.println("Warning: invalid state " + currentStateStr);
                 continue;
             }
             if (nextStateObj == null) {
-                System.out.println("invalid state " + nextStateStr);
+                System.out.println("Warning: invalid state " + nextStateStr);
                 continue;
             }
 
@@ -342,6 +343,7 @@ public class BaseFiniteStateMachine {
 
             // Eğer daha önce bu transition eklenmişse uyarı ver
             if (innerMap.containsKey(symbolObj)) {
+
                 System.out.println("Warning: transition already exists for <" + symbolStr + ", " + currentStateStr + ">.");
             }
 
@@ -381,6 +383,14 @@ public class BaseFiniteStateMachine {
                 this.states = loadedFSM.states;
                 this.transitions = loadedFSM.transitions;
                 this.initialState = loadedFSM.initialState;
+                this.finalState = loadedFSM.finalState;
+
+                try {
+                    logger.logStop(); // Eğer aktifse kapat
+                } catch (IOException e) {
+                    System.out.println("Warning: Error stopping previous logger");
+                }
+                this.logger = new FileOperations(); // YENİ bir boş logger yarat
                 System.out.println("FSM loaded from binary file ");
             }
         } else {
@@ -418,7 +428,7 @@ public class BaseFiniteStateMachine {
     }
 
     public String[] inputModifier(String input) {
-        return input.trim().toLowerCase().split(";");
+        return input.trim().split(";");
     }
     //['SYMBOLS 1 2 3','Comments']
     //? Execute 123;
@@ -472,6 +482,7 @@ public class BaseFiniteStateMachine {
             }
         }
         System.out.print("}");
+        System.out.println();
 
         ArrayList<State> statesArrayList = new ArrayList<>();
         for (State statesFor : states) {
@@ -489,44 +500,53 @@ public class BaseFiniteStateMachine {
 
         }
         System.out.print("}");
-        System.out.println("INITIAL STATE " + initialState.getStateName());
-        System.out.print("FINAL STATES{");
+        System.out.println();
+        System.out.print("INITIAL STATE");
+        if (initialState != null) {
+            System.out.print(" " + initialState.getStateName());
+        }
+        System.out.println();
+
+
+        System.out.print("FINAL STATES {");
         boolean FlagFINAL = true;
         for (int i = 0; i < statesSize; i++) {
 
             if (statesArrayList.get(i).isFinalState()) {
-                if (FlagFINAL) {
-                    System.out.print(statesArrayList.get(i).getStateName());
-                    FlagFINAL = false;
-                } else {
-                    System.out.print("," + statesArrayList.get(i).getStateName());
-                    FlagFINAL = false;
+                if (!FlagFINAL) {
+                    System.out.print(",");
                 }
+                System.out.print(statesArrayList.get(i).getStateName());
+                FlagFINAL = false;
             }
 
         }
         System.out.print("}");
+        System.out.println();
 
-        System.out.print("TRANSITIONS {");
+        System.out.print("TRANSITIONS");
         boolean first = true;
         for (State current : transitions.keySet()) { //ArrayList Map ile degistirildi
             Map<Symbol, State> innerMap = transitions.get(current);
             for (Symbol symbol : innerMap.keySet()) {
-                State next = innerMap.get(symbol);
-
-                if (!first) System.out.print(", ");
-                System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + next.getStateName());
-                first = false;
+                if (first) {
+                    System.out.print(" ");
+                    first = false;
+                } else {
+                    System.out.print(", ");
+                }
+                System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
             }
         }
-        System.out.println("}");
-
+        System.out.println();
     }
 
-    public void compile() {
-        Scanner sc = new Scanner(System.in);
-        System.out.print("Enter a filename to save FSM (with .fs extension): ");
-        String filename = sc.nextLine().trim();
+    public void compile(String commandArr[]) {
+        if (commandArr.length != 2) {
+            System.out.println("Warning: COMPILE command requires a filename");
+            return;
+        }
+        String filename = commandArr[1].trim();
 
         if (!filename.endsWith(".fs")) {
             System.out.println("Warning: filename must end with .fs ");
@@ -547,6 +567,8 @@ public class BaseFiniteStateMachine {
         transitions = new HashMap<>();
         symbols = new HashSet<>();
         states = new HashSet<>();
+        initialState = null;
+        finalState = null;
     }
 }
 
