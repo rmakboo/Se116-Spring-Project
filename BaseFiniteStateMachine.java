@@ -8,8 +8,8 @@ public class BaseFiniteStateMachine {
 
     private String[] acceptableCommands;
     private boolean running;
-    private Set<Symbols> symbols = new HashSet<>();
-    private Map<State, Map<Symbols, State>> transitions = new HashMap<>();//daha efektif bir kullanım?
+    private Set<Symbol> symbols = new HashSet<>();
+    private Map<State, Map<Symbol, State>> transitions = new HashMap<>();//daha efektif bir kullanım?
     private Set<State> states = new HashSet<>();
     private State initialState;
     private State finalState;
@@ -115,7 +115,7 @@ public class BaseFiniteStateMachine {
 
     private void symbols(String[] commandArr) {//✅
 
-        Iterator<Symbols> symbolsIterator = symbols.iterator();
+        Iterator<Symbol> symbolsIterator = symbols.iterator();
         if (commandArr.length == 1) {
             // commandArr-->{'SYMBOLS'}
             //means that 'print symbols'
@@ -138,7 +138,7 @@ public class BaseFiniteStateMachine {
                 boolean isValid = true;
                 String symbolName = commandArr[i];
 
-                for (Symbols symbol : symbols) { //Check redeclaration
+                for (Symbol symbol : symbols) { //Check redeclaration
                     if (symbol.getSymbolName().equals(symbolName)) {
                         System.out.println("Warning:" + symbolName + " was already declared as a symbol");
                         isValid = false;
@@ -148,7 +148,7 @@ public class BaseFiniteStateMachine {
                 if (isValid) { //new symbol
 
                     if (isAlphaNumeric(symbolName)) {
-                        Symbols temp = new Symbols(symbolName);
+                        Symbol temp = new Symbol(symbolName);
                         symbols.add(temp);
                     } else {
                         System.out.println("Warning: invalid symbol " + symbolName);
@@ -299,8 +299,8 @@ public class BaseFiniteStateMachine {
             }
 
             // Find or reject symbol
-            Symbols symbolObj = null;
-            for (Symbols s : symbols) {
+            Symbol symbolObj = null;
+            for (Symbol s : symbols) {
                 if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
                     symbolObj = s;
                     break;
@@ -334,7 +334,7 @@ public class BaseFiniteStateMachine {
             }
 
             // Transition map oluşturuluyor
-            Map<Symbols, State> innerMap = transitions.get(currentStateObj);
+            Map<Symbol, State> innerMap = transitions.get(currentStateObj);
             if (innerMap == null) {
                 innerMap = new HashMap<>();
                 transitions.put(currentStateObj, innerMap);
@@ -433,9 +433,9 @@ public class BaseFiniteStateMachine {
             char[] charArray = commandArr[1].toCharArray();
             //Checking symbols
             boolean isValid = false;
-            Symbols tempSymbol = null;
+            Symbol tempSymbol = null;
             for (char character : charArray) {
-                for (Symbols symbol : symbols) {
+                for (Symbol symbol : symbols) {
                     isValid = false;
                     if (symbol.getSymbolName().equals(Character.toString(character))) {
                         tempSymbol = symbol;
@@ -447,7 +447,7 @@ public class BaseFiniteStateMachine {
                     System.out.println("err" + character);
                 } else {
                     for (int i = 0; i < charArray.length; i++) {
-                        Map<Symbols, State> innerMap = transitions.get(currentState);
+                        Map<Symbol, State> innerMap = transitions.get(currentState);
                         finalState = innerMap.get(tempSymbol);
 
                     }
@@ -459,8 +459,8 @@ public class BaseFiniteStateMachine {
     }
 
     public void print() {
-        ArrayList<Symbols> symbolsArrayList = new ArrayList<>();
-        for (Symbols symbolsFor : symbols) {
+        ArrayList<Symbol> symbolsArrayList = new ArrayList<>();
+        for (Symbol symbolsFor : symbols) {
             symbolsArrayList.add(symbolsFor);
         }
         int sizeSymbol = symbolsArrayList.size();
@@ -510,8 +510,8 @@ public class BaseFiniteStateMachine {
         System.out.print("TRANSITIONS {");
         boolean first = true;
         for (State current : transitions.keySet()) { //ArrayList Map ile degistirildi
-            Map<Symbols, State> innerMap = transitions.get(current);
-            for (Symbols symbol : innerMap.keySet()) {
+            Map<Symbol, State> innerMap = transitions.get(current);
+            for (Symbol symbol : innerMap.keySet()) {
                 State next = innerMap.get(symbol);
 
                 if (!first) System.out.print(", ");

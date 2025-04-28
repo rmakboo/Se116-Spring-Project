@@ -1,28 +1,28 @@
 
 public class Transitions {
-    private Symbols symbol;
-    private States currentState;
-    private States finalState;
+    private Symbol symbol;
+    private State currentState;
+    private State finalState;
 
 
 
 
-    public Symbols getSymbol() {
+    public Symbol getSymbol() {
         return symbol;
     }
-    public void setSymbol(Symbols symbol) {
+    public void setSymbol(Symbol symbol) {
         this.symbol = symbol;
     }
-    public States getCurrentState() {
+    public State getCurrentState() {
         return currentState;
     }
-    public void setCurrentState(States currentState) {
+    public void setCurrentState(State currentState) {
         this.currentState = currentState;
     }
-    public States getFinalState() {
+    public State getFinalState() {
         return finalState;
     }
-    public void setFinalState(States finalState) {
+    public void setFinalState(State finalState) {
         this.finalState = finalState;
     }
 }

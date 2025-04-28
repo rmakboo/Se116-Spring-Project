@@ -1,12 +1,10 @@
-import java.util.Set;
-
-public class Symbols {
+public class Symbol {
     //Restores symbols
     private String symbolName;
     private boolean isValid;
 
 
-    public Symbols(String symbolName){
+    public Symbol(String symbolName){
         this.symbolName = symbolName;
         this.isValid = false;
     }

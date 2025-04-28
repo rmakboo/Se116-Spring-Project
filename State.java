@@ -1,13 +1,11 @@
-import java.util.Set;
-
-public class States {
+public class State {
     //Restores States
     //Declares initial-final state
     private String stateName;
     private boolean isFinalState;
 
 
-    public States(String stateName){
+    public State(String stateName){
         this.stateName = stateName;
     }
 
