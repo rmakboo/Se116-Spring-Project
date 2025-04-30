@@ -1,5 +1,4 @@
 import java.io.FileOutputStream;
-
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.util.*;
@@ -19,7 +18,7 @@ public class BaseFiniteStateMachine {
         //Clear, Execute , Exit , Print and Compile methods
         //The system that waits for input
         this.running = true;
-        this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile", "load", "transitions", "initial-state", "final-states", "states", "symbols", "log"};
+        this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile", "load", "transitions", "initial-state", "final-state", "states", "symbols", "log"};
     }
     //? SYMBOLS 1 2 3;
     //command = SYMBOLS
@@ -181,10 +180,8 @@ public class BaseFiniteStateMachine {
                 boolean isValid = true;
                 if (!isAlphaNumeric(commandArr[i])) {
                     System.out.println("Warning: invalid state " + commandArr[i]);
-
                 } else {
                     for (State state : states) {
-
                         if (state.getStateName().equals(commandArr[i])) {
                             System.out.println("Warning: " + commandArr[i] + " was already declared as a state");
 
@@ -259,7 +256,7 @@ public class BaseFiniteStateMachine {
             }
             if (!isAlreadyDeclared) {
                 states.add(initialState);
-                System.out.println("Warning: " + initialState + " was not previously declared as a state");
+                System.out.println("Warning: " + initialState.getStateName() + " was not previously declared as a state");
             }
         }
     }//✅
@@ -436,37 +433,58 @@ public class BaseFiniteStateMachine {
     //
 
     public void execute(String[] commandArr) {
-        State currentState = initialState;
         if (commandArr.length != 2) {
             System.out.println("err");
-        } else {
-            char[] charArray = commandArr[1].toCharArray();
-            //Checking symbols
-            boolean isValid = false;
-            Symbol tempSymbol = null;
-            for (char character : charArray) {
-                for (Symbol symbol : symbols) {
-                    isValid = false;
-                    if (symbol.getSymbolName().equals(Character.toString(character))) {
-                        tempSymbol = symbol;
-                        isValid = true;
-                        break;
-                    }
-                }
-                if (!isValid) {
-                    System.out.println("err" + character);
-                } else {
-                    for (int i = 0; i < charArray.length; i++) {
-                        Map<Symbol, State> innerMap = transitions.get(currentState);
-                        finalState = innerMap.get(tempSymbol);
-
-                    }
-                }
-            }
+            return;
         }
 
+        if (initialState == null) {
+            System.out.println("err: no initial state");
+            return;
+        }
 
+        State currentState = initialState;
+        char[] inputChars = commandArr[1].toCharArray();
+        List<String> stateSequence = new ArrayList<>();
+        stateSequence.add(currentState.getStateName());
+
+        for (char ch : inputChars) {
+            Symbol matchedSymbol = null;
+            for (Symbol s : symbols) {
+                if (s.getSymbolName().equalsIgnoreCase(Character.toString(ch))) {
+                    matchedSymbol = s;
+                    break;
+                }
+            }
+
+            if (matchedSymbol == null) {
+                System.out.println("err" + ch);
+                return;
+            }
+
+            Map<Symbol, State> innerMap = transitions.get(currentState);
+            if (innerMap == null || !innerMap.containsKey(matchedSymbol)) {
+                System.out.println("no");
+                return;
+            }
+
+            currentState = innerMap.get(matchedSymbol);
+            stateSequence.add(currentState.getStateName());
+        }
+
+        for (String stateName : stateSequence) {
+            System.out.print(stateName + " ");
+        }
+
+        if (currentState.isFinalState()) {
+            System.out.println("YES");
+        } else {
+            System.out.println("NO");
+        }
     }
+
+
+
 
     public void print() {
         ArrayList<Symbol> symbolsArrayList = new ArrayList<>();
