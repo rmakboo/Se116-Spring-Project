@@ -7,9 +7,9 @@ public class BaseFiniteStateMachine {
 
     private String[] acceptableCommands;
     private boolean running;
-    private Set<Symbol> symbols = new HashSet<>();
+    private Set<Symbol> symbols = new LinkedHashSet<>();
     private Map<State, Map<Symbol, State>> transitions = new HashMap<>();//daha efektif bir kullanım?
-    private Set<State> states = new HashSet<>();
+    private Set<State> states = new LinkedHashSet<>();
     private State initialState;
     private State finalState;
     private FileOperations logger = new FileOperations();
@@ -18,7 +18,7 @@ public class BaseFiniteStateMachine {
         //Clear, Execute , Exit , Print and Compile methods
         //The system that waits for input
         this.running = true;
-        this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile", "load", "transitions", "initial-state", "final-state", "states", "symbols", "log"};
+        this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile", "load", "transitions", "initial-state", "final-states", "states", "symbols", "log"};
     }
     //? SYMBOLS 1 2 3;
     //command = SYMBOLS
@@ -132,7 +132,8 @@ public class BaseFiniteStateMachine {
 
         } else {
             //commandArr --> { 'SYMBOLS', '1' , '2' , '3' }
-            for (int i = commandArr.length - 1; i > 0; i--) {
+            List<String> invalidSymbols = new ArrayList<>();
+            for (int i = 1; i < commandArr.length; i++) {
 
                 boolean isValid = true;
                 String symbolName = commandArr[i];
@@ -150,10 +151,21 @@ public class BaseFiniteStateMachine {
                         Symbol temp = new Symbol(symbolName);
                         symbols.add(temp);
                     } else {
-                        System.out.println("Warning: invalid symbol " + symbolName);
+                        invalidSymbols.add(symbolName);
                     }
                 }
             }
+            if (!invalidSymbols.isEmpty()) {
+                System.out.print("Warning: invalid symbols ");
+                for (int i = 0; i < invalidSymbols.size(); i++) {
+                    System.out.print(invalidSymbols.get(i));
+                    if (i < invalidSymbols.size() - 1) {
+                        System.out.print(", ");
+                    }
+                }
+                System.out.println();
+            }
+
         }
     }//✅
 
@@ -238,7 +250,7 @@ public class BaseFiniteStateMachine {
                 System.out.println();
             }
         }
-    }//✅
+    }
 
     private void initialState(String[] commandArr) {
         if (commandArr.length != 2)
@@ -259,16 +271,15 @@ public class BaseFiniteStateMachine {
                 System.out.println("Warning: " + initialState.getStateName() + " was not previously declared as a state");
             }
         }
-    }//✅
-
+    }
     private void transitions(String[] commandArr) {
-        if (commandArr.length < 2) {
+        if (commandArr.length < 2){
             System.out.println("Warning: TRANSITIONS command requires transition data");
             return;
         }
 
-        // Remove leading/trailing whitespaces and split by commas
         String[] transitionEntries = commandArr[1].trim().split(",");
+        List<String> errors = new ArrayList<>();
 
         for (String entry : transitionEntries) {
             entry = entry.trim();
@@ -276,7 +287,7 @@ public class BaseFiniteStateMachine {
 
             String[] parts = entry.split("\\s+");
             if (parts.length != 3) {
-                System.out.println("Invalid transition format: " + entry);
+                errors.add("comma or semicolon expected");
                 continue;
             }
 
@@ -284,18 +295,12 @@ public class BaseFiniteStateMachine {
             String currentStateStr = parts[1];
             String nextStateStr = parts[2];
 
-            // Check if symbol is valid
             if (symbolStr.length() != 1 || !isAlphaNumeric(symbolStr)) {
                 System.out.println("Warning: invalid symbol " + symbolStr);
-                continue;
             }
-
-            // Check if states are valid
             if (!isAlphaNumeric(currentStateStr) || !isAlphaNumeric(nextStateStr)) {
                 System.out.println("Warning: invalid state(s) in transition " + entry);
-                continue;
             }
-
             // Find or reject symbol
             Symbol symbolObj = null;
             for (Symbol s : symbols) {
@@ -304,8 +309,8 @@ public class BaseFiniteStateMachine {
                     break;
                 }
             }
-            if (symbolObj == null) {
-                System.out.println("Warning: invalid symbol " + symbolStr);
+            if (!isAlphaNumeric(nextStateStr)) {
+                errors.add("invalid state " + nextStateStr);
                 continue;
             }
 
@@ -338,18 +343,22 @@ public class BaseFiniteStateMachine {
                 transitions.put(currentStateObj, innerMap);
             }
 
-            // Eğer daha önce bu transition eklenmişse uyarı ver
             if (innerMap.containsKey(symbolObj)) {
-
-                System.out.println("Warning: transition already exists for <" + symbolStr + ", " + currentStateStr + ">.");
+                errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
             }
 
-            // Transition kaydı
             innerMap.put(symbolObj, nextStateObj);
         }
+
+        if (!errors.isEmpty()) {
+            System.out.print("Error: ");
+            for (int i = 0; i < errors.size(); i++) {
+                System.out.print(errors.get(i));
+                if (i < errors.size() - 1) System.out.print(". ");
+            }
+            System.out.println();
+        }
     }
-
-
     private void load(String[] commandArr) {
         if (commandArr.length < 2) {
             System.out.println("Warning: LOAD command requires a filename ");
@@ -583,8 +592,8 @@ public class BaseFiniteStateMachine {
 
     public void clear() {
         transitions = new HashMap<>();
-        symbols = new HashSet<>();
-        states = new HashSet<>();
+        symbols = new LinkedHashSet<>();
+        states = new LinkedHashSet<>();
         initialState = null;
         finalState = null;
     }
