@@ -547,20 +547,21 @@ public class BaseFiniteStateMachine {
         System.out.println();
 
         System.out.print("TRANSITIONS");
-        boolean first = true;
-        for (State current : transitions.keySet()) { //ArrayList Map ile degistirildi
-            Map<Symbol, State> innerMap = transitions.get(current);
-            for (Symbol symbol : innerMap.keySet()) {
-                if (first) {
-                    System.out.print(" ");
-                    first = false;
-                } else {
-                    System.out.print(", ");
-                }
-                System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
-            }
+boolean first = true;
+for (State current : transitions.keySet()) {
+    Map<Symbol, State> innerMap = transitions.get(current);
+    for (Symbol symbol : innerMap.keySet()) {
+        if (first) {
+            System.out.print(" ");
+            first = false;
+        } else {
+            System.out.print(", ");
         }
-        System.out.println();
+        System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
+    }
+}
+System.out.println();
+
     }
 
     public void compile(String commandArr[]) {
