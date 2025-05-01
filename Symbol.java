@@ -1,4 +1,4 @@
-public class Symbol {
+public class Symbol{
     //Restores symbols
     private String symbolName;
     private boolean isValid;
