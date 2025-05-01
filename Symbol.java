@@ -9,6 +9,20 @@ public class Symbol {
         this.isValid = false;
     }
 
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        Symbol symbol = (Symbol) obj;
+        return symbolName.equalsIgnoreCase(symbol.symbolName);
+    }
+
+    @Override
+    public int hashCode() {
+        return symbolName.toLowerCase().hashCode();
+    }
+
+
     public boolean isValid() {
         return isValid;
     }

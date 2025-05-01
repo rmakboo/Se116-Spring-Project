@@ -5,6 +5,20 @@ public class State {
     private boolean isFinalState;
 
 
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        State state = (State) obj;
+        return stateName.equalsIgnoreCase(state.stateName);
+    }
+
+    @Override
+    public int hashCode() {
+        return stateName.toLowerCase().hashCode();
+    }
+
+
     public State(String stateName){
         this.stateName = stateName;
     }
