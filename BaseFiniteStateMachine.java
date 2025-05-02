@@ -1,9 +1,9 @@
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.ObjectOutputStream;
+import java.io.*;
 import java.util.*;
 
-public class BaseFiniteStateMachine {
+public class BaseFiniteStateMachine implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private String[] acceptableCommands;
     private boolean running;
@@ -12,7 +12,7 @@ public class BaseFiniteStateMachine {
     private Set<State> states = new LinkedHashSet<>();
     private State initialState;
     private List<State> finalState=new ArrayList<>();
-    private FileOperations logger = new FileOperations();
+    private transient FileOperations logger = new FileOperations();
 
     public BaseFiniteStateMachine() {
         //Clear, Execute , Exit , Print and Compile methods
@@ -272,72 +272,96 @@ public class BaseFiniteStateMachine {
         }
     }
 
-    private void transitions(String[] commandArr) {
-        if (commandArr.length < 2) {
-            System.out.println("Warning: TRANSITIONS command requires transition data");
-            return;
+private void transitions(String[] commandArr) {
+    if (commandArr.length < 2) {
+        System.out.println("Warning: TRANSITIONS command requires transition data");
+        return;
+    }
+
+    List<String> errors = new ArrayList<>();
+    String[] transitionEntries = commandArr[1].trim().split("\\s*,\\s*");
+
+    for (String entry : transitionEntries) {
+        entry = entry.trim();
+        if (entry.isEmpty()) continue;
+
+        String[] parts = entry.split("\\s+");
+        if (parts.length != 3) {
+            if (parts.length >= 2 && isAlphaNumeric(parts[1])) {
+                boolean isPart1Exist=false;
+                boolean isPart2Exist=false;
+
+                for(State state : states) {
+                    if (state.getStateName().equals(parts[1].toUpperCase())) {
+                        isPart1Exist = true;
+                        break;
+                    }
+                }
+                for(State state: states){
+                    if(state.getStateName().equals(parts[2].toUpperCase())){
+                        isPart2Exist=true;
+                        break;
+                    }
+                }
+                if(!isPart1Exist){
+                    errors.add("Invalid state " + parts[1].toUpperCase());
+                }
+                if(!isPart2Exist){
+                    errors.add("Invalid state " + parts[2].toUpperCase());
+                }
+
+            }
+            errors.add("comma or semicolon expected");
+            continue;
+        }
+        
+        String symbolStr = parts[0];
+        String currentStateStr = parts[1].toUpperCase();
+        String nextStateStr = parts[2].toUpperCase();
+
+        boolean validSymbol = true;
+        boolean validCurrentState = true;
+        boolean validNextState = true;
+
+        if (!isAlphaNumeric(symbolStr) || symbolStr.length() != 1) {
+            errors.add("invalid symbol " + symbolStr);
+            validSymbol = false;
         }
 
-        List<String> errors = new ArrayList<>();
-        String[] transitionEntries = commandArr[1].trim().split("\\s*,\\s*");
-
-        for (String entry : transitionEntries) {
-            entry = entry.trim();
-            if (entry.isEmpty()) continue;
-
-            String[] parts = entry.split("\\s+");
-            if (parts.length != 3) {
-                if (parts.length >= 2 && isAlphaNumeric(parts[1])) {
-                    errors.add("Invalid state " + parts[1]);
-                }
-                errors.add("comma or semicolon expected");
-                continue;
+        Symbol symbolObj = null;
+        for (Symbol s : symbols) {
+            if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
+                symbolObj = s;
+                break;
             }
+        }
+        if (symbolObj == null) {
+            errors.add("invalid symbol " + symbolStr);
+            validSymbol = false;
+        }
 
-            String symbolStr = parts[0];
-            String currentStateStr = parts[1].toUpperCase();
-            String nextStateStr = parts[2].toUpperCase();
+        State currentStateObj = null;
+        State nextStateObj = null;
 
-            if (!isAlphaNumeric(symbolStr) || symbolStr.length() != 1) {
-                errors.add("invalid symbol " + symbolStr);
-                continue;
+        for (State s : states) {
+            if (s.getStateName().equalsIgnoreCase(currentStateStr)) {
+                currentStateObj = s;
             }
-
-            Symbol symbolObj = null;
-            for (Symbol s : symbols) {
-                if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
-                    symbolObj = s;
-                    break;
-                }
+            if (s.getStateName().equalsIgnoreCase(nextStateStr)) {
+                nextStateObj = s;
             }
-            if (symbolObj == null) {
-                System.out.println("Debug: symbolObj is NULL for " + symbolStr);
-                errors.add("invalid symbol " + symbolStr);
-                continue;
-            }
+        }
 
-            State currentStateObj = null;
-            State nextStateObj = null;
+        if (currentStateObj == null) {
+            errors.add("invalid state " + currentStateStr);
+            validCurrentState = false;
+        }
+        if (nextStateObj == null) {
+            errors.add("invalid state " + nextStateStr);
+            validNextState = false;
+        }
 
-            for (State s : states) {
-                if (s.getStateName().equalsIgnoreCase(currentStateStr)) {
-                    currentStateObj = s;
-                }
-                if (s.getStateName().equalsIgnoreCase(nextStateStr)) {
-                    nextStateObj = s;
-                }
-            }
-
-            if (currentStateObj == null) {
-                System.out.println("Debug: currentStateObj is NULL for " + currentStateStr);
-                errors.add("invalid state " + currentStateStr);
-                continue;
-            }
-            if (nextStateObj == null) {
-                errors.add("invalid state " + nextStateStr);
-                continue;
-            }
-
+        if (validSymbol && validCurrentState && symbolObj != null && currentStateObj != null) {
             Map<Symbol, State> innerMap = transitions.get(currentStateObj);
             if (innerMap == null) {
                 innerMap = new HashMap<>();
@@ -345,20 +369,29 @@ public class BaseFiniteStateMachine {
             }
 
             if (innerMap.containsKey(symbolObj)) {
-                errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                State existingTarget = innerMap.get(symbolObj);
+                if (validNextState && !existingTarget.equals(nextStateObj)) {
+                    errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                } else if (!validNextState) {
+                    errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                }
             }
-            innerMap.put(symbolObj, nextStateObj);
-        }
-
-        if (!errors.isEmpty()) {
-            System.out.print("Error: ");
-            for (int i = 0; i < errors.size(); i++) {
-                System.out.print(errors.get(i));
-                if (i < errors.size() - 1) System.out.print(". ");
+            // Sadece geçerli state varsa ekliyor
+            if (validNextState) {
+                innerMap.put(symbolObj, nextStateObj);
             }
-            System.out.println();
         }
     }
+
+    if (!errors.isEmpty()) {
+        System.out.print("Error: ");
+        for (int i = 0; i < errors.size(); i++) {
+            System.out.print(errors.get(i));
+            if (i < errors.size() - 1) System.out.print(". ");
+        }
+        System.out.println();
+    }
+}
 
 
     private void load(String[] commandArr) {

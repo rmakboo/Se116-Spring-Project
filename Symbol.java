@@ -1,4 +1,9 @@
-public class Symbol{
+import java.io.Serial;
+import java.io.Serializable;
+
+public class Symbol implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
     //Restores symbols
     private String symbolName;
     private boolean isValid;
