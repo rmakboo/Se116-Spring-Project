@@ -1,5 +1,9 @@
+import java.io.Serial;
+import java.io.Serializable;
 
-public class Transitions {
+public class Transitions implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
     private Symbol symbol;
     private State currentState;
     private State finalState;

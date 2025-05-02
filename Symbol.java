@@ -1,4 +1,9 @@
-public class Symbol {
+import java.io.Serial;
+import java.io.Serializable;
+
+public class Symbol implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
     //Restores symbols
     private String symbolName;
     private boolean isValid;
@@ -8,6 +13,20 @@ public class Symbol {
         this.symbolName = symbolName;
         this.isValid = false;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        Symbol symbol = (Symbol) obj;
+        return symbolName.equalsIgnoreCase(symbol.symbolName);
+    }
+
+    @Override
+    public int hashCode() {
+        return symbolName.toLowerCase().hashCode();
+    }
+
 
     public boolean isValid() {
         return isValid;
