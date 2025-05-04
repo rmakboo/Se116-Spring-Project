@@ -16,7 +16,7 @@ public class Main {
             String rawInput = fsm.getInput(); // kullanıcının yazdığı şey
             String[] commandArrList = fsm.inputModifier(rawInput);
             for (String command : commandArrList) {
-                fsm.commandChecker(new String[]{command}, command); //  burada originalCommand = command
+                fsm.commandChecker(new String[]{command}, command,-1); //  burada originalCommand = command
 
             }
         }

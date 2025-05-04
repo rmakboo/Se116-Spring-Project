@@ -21,7 +21,7 @@ public class BaseFiniteStateMachine implements Serializable {
         this.acceptableCommands = new String[]{"clear", "execute", "exit", "print", "compile", "load", "transitions", "initial-state", "final-states", "states", "symbols", "log"};
     }
 
-    public void commandChecker(String[] commandArr, String originalCommand) throws IOException {
+    public void commandChecker(String[] commandArr, String originalCommand, int lineNum) throws IOException {
 
 
 
@@ -66,28 +66,28 @@ public class BaseFiniteStateMachine implements Serializable {
                 load(commandArr,originalCommand);
                 break;
             case 6:
-                transitions(commandArr);
+                transitions(commandArr, lineNum);
                 break;
             case 7:
-                initialState(commandArr);
+                initialState(commandArr,lineNum);
                 break;
             case 8:
-                finalState(commandArr);
+                finalState(commandArr, lineNum);
                 break;
             case 9:
-                states(commandArr);
+                states(commandArr, lineNum);
                 break;
             case 10:
-                symbols(commandArr);
+                symbols(commandArr,lineNum);
                 break;
             case 11:
                 logOperation(commandArr);
                 break;
             default:
-                String warning = "Warning: invalid command";
+                String warning = "Line "+lineNum+ " Warning: invalid command";
                 System.out.println(warning);
                 if (logger.isLogActive()) {
-                    logger.writeToLog(  ": Warning: invalid command");
+                    logger.writeToLog(  warning);
                 }
                 break;
 
@@ -115,7 +115,7 @@ public class BaseFiniteStateMachine implements Serializable {
     }
 
 
-    private void symbols(String[] commandArr){//✅
+    private void symbols(String[] commandArr,int lineNum){//✅
 
         Iterator<Symbol> symbolsIterator = symbols.iterator();
         if (commandArr.length == 1) {
@@ -143,7 +143,10 @@ public class BaseFiniteStateMachine implements Serializable {
 
                 for (Symbol symbol : symbols) { //Check redeclaration
                     if (symbol.getSymbolName().equals(symbolName)) {
-                        System.out.println("Warning:" + symbolName + " was already declared as a symbol");
+                        System.out.println("Line "+lineNum+ " Warning:" + symbolName + " was already declared as a symbol");
+                        if(logger.isLogActive()){
+                            logger.writeToLog("Line "+lineNum+ " Warning:" + symbolName + " was already declared as a symbol");
+                        }
                         isValid = false;
                         break;
                     }
@@ -159,7 +162,7 @@ public class BaseFiniteStateMachine implements Serializable {
                 }
             }
             if (!invalidSymbols.isEmpty()) {
-                StringBuilder warn = new StringBuilder("Warning: invalid symbols ");
+                StringBuilder warn = new StringBuilder("Line "+lineNum+" Warning: invalid symbols ");
                 for (int i = 0; i < invalidSymbols.size(); i++) {
                     warn.append(invalidSymbols.get(i));
                     if (i < invalidSymbols.size() - 1) {
@@ -179,7 +182,7 @@ public class BaseFiniteStateMachine implements Serializable {
         }
     }//✅
 
-    private void states(String[] commandArr){ //✅
+    private void states(String[] commandArr, int lineNum){ //✅
 
         if (commandArr.length == 1) {
 
@@ -199,14 +202,20 @@ public class BaseFiniteStateMachine implements Serializable {
             int length = commandArr.length;
 
             for (int i = 1; i < length; i++) { //alphanumeric check
-                String stateName=commandArr[i].toUpperCase();
+                String stateName=commandArr[i].replace(",", "").toUpperCase();
                 boolean isValid = true;
                 if (!isAlphaNumeric(stateName)) {
-                    System.out.println("Warning: invalid state " + stateName);
+                    System.out.println("Line "+lineNum+" Warning: invalid state " + stateName);
+                    if (logger.isLogActive()) {
+                        logger.writeToLog("Line "+lineNum+" Warning: invalid state " + stateName);
+                    }
                 } else {
                     for (State state : states) {
                         if (state.getStateName().equals(stateName)) {
-                            System.out.println("Warning: " + stateName + " was already declared as a state");
+                            System.out.println("Line "+lineNum+" Warning: " + stateName + " was already declared as a state");
+                            if (logger.isLogActive()) {
+                                logger.writeToLog("Line "+lineNum+" Warning: " + stateName + " was already declared as a state");
+                            }
 
                             isValid = false;
                         }
@@ -219,14 +228,20 @@ public class BaseFiniteStateMachine implements Serializable {
         }
     }//✅
 
-    private void finalState(String[] commandArr) {
+    private void finalState(String[] commandArr, int lineNum) {
         if (commandArr.length == 1) {
-            System.out.println("Warning: there were no final states that were declared");
+            System.out.println("Line "+lineNum+ " Warning: there were no final states that were declared");
+            if(logger.isLogActive()){
+                logger.writeToLog("Line "+lineNum+ " Warning: there were no final states that were declared");
+            }
         } else {
             for (int i = 1; i < commandArr.length; i++) {
-                String stateName = commandArr[i].toUpperCase();
+                String stateName = commandArr[i].replace(",","").toUpperCase();
                 if (!isAlphaNumeric(stateName)) {
-                    System.out.println("Warning: invalid state " + stateName);
+                    System.out.println("Line "+lineNum+" Warning: invalid state " + stateName);
+                    if(logger.isLogActive()){
+                        logger.writeToLog("Line "+lineNum+" Warning: invalid state " + stateName);
+                    }
                     continue;
                 }
 
@@ -243,9 +258,9 @@ public class BaseFiniteStateMachine implements Serializable {
                 }
 
                 if (!isAlreadyDeclared) {
-                    System.out.println("Warning: " + stateName + " was not previously declared as a state");
+                    System.out.println("Line "+lineNum+" Warning: " + stateName + " was not previously declared as a state");
                     if (logger.isLogActive()) {
-                        logger.writeToLog("Warning: " + stateName + " was not previously declared as a state");
+                        logger.writeToLog("Line "+lineNum+" Warning: " + stateName + " was not previously declared as a state");
                     }
                 }
 
@@ -259,13 +274,22 @@ public class BaseFiniteStateMachine implements Serializable {
         }
     }
 
-    private void initialState(String[] commandArr) {
-        if (commandArr.length != 2)
-            System.out.println("Warning : Only one state can be declared as initial-state!");
-        else if (!isAlphaNumeric(commandArr[1]))
-            System.out.println("Warning : invalid state " + commandArr[1]);
+    private void initialState(String[] commandArr, int lineNum) {
+        if (commandArr.length != 2) {
+            System.out.println("Line "+lineNum+" Warning : Only one state can be declared as initial-state!");
+            if (logger.isLogActive()) {
+                logger.writeToLog("Line "+lineNum+" Warning : Only one state can be declared as initial-state!");
+            }
+
+        }
+        else if (!isAlphaNumeric(commandArr[1])){
+            System.out.println("Line " + lineNum + " Warning : invalid state " + commandArr[1]);
+            if (logger.isLogActive()) {
+                logger.writeToLog("Line " + lineNum + " Warning : invalid state " + commandArr[1]);
+            }
+        }
         else {
-            String stateName = commandArr[1].toUpperCase();
+            String stateName = commandArr[1].replace(",", "").toUpperCase();
             State newInitial = new State(stateName);
 
             boolean isAlreadyDeclared = false;
@@ -278,158 +302,157 @@ public class BaseFiniteStateMachine implements Serializable {
             }
 
             if (!isAlreadyDeclared) {
-                System.out.println("Warning: " + stateName + " was not previously declared as a state");
+                System.out.println("Line "+lineNum+ " Warning: " + stateName + " was not previously declared as a state");
                 if (logger.isLogActive()) {
-                    logger.writeToLog("Warning: " + stateName + " was not previously declared as a state");
+                    logger.writeToLog("Line "+lineNum+" Warning: " + stateName + " was not previously declared as a state");
                 }
+                states.add(newInitial);
             }
 
-            states.add(newInitial);
+
             initialState = newInitial;
         }
     }
 
-    private void transitions(String[] commandArr) {
-    if (commandArr.length < 2) {
-        System.out.println("Warning: TRANSITIONS command requires transition data");
-
-        return;
-    }
-
-    List<String> errors = new ArrayList<>();
-    String[] transitionEntries = commandArr[1].trim().split("\\s*,\\s*");
-
-
-    for (String entry : transitionEntries) {
-        entry = entry.trim();
-        if (entry.isEmpty()) continue;
-
-        String[] parts = entry.split("\\s+");
-        if (entry.contains(",,") || entry.endsWith(",")) {
-            errors.add("unexpected comma character");
+    private void transitions(String[] commandArr, int lineNum) {
+        if (commandArr.length < 2) {
+            System.out.println("Line "+lineNum+" Warning: TRANSITIONS command requires transition data");
+            return;
         }
+        List<String> errors = new ArrayList<>();
+        String[] transitionEntries = commandArr[1].trim().split("\\s*,\\s*");
+
+
+        for (String entry : transitionEntries) {
+            entry = entry.trim();
+            if (entry.isEmpty()) continue;
+
+            String[] parts = entry.split("\\s+");
+            if (entry.contains(",,") || entry.endsWith(",")) {
+            errors.add("Line "+lineNum+" unexpected comma character");
+            }
         // Eğer sembol aynı zamanda state adıysa uyarı ver
-        if (parts.length >= 1) {
+
+            if (parts.length >= 1) {
+                String symbolStr = parts[0].replace(",", "");
+                for (State s : states) {
+                    if (s.getStateName().equalsIgnoreCase(symbolStr)) {
+                        errors.add("Line "+lineNum+ " Warning: " + symbolStr + " is both a symbol and a state");
+                        break;
+                    }
+                }
+            }
+
+
+            if (parts.length != 3) {
+                if (parts.length >=3  && isAlphaNumeric(parts[1])) {
+                    boolean isPart1Exist=false;
+                    boolean isPart2Exist=false;
+
+                    for(State state : states) {
+                        if (state.getStateName().equals(parts[1].toUpperCase())) {
+                            isPart1Exist = true;
+                            break;
+                        }
+                    }
+                    for(State state: states){
+                        if(state.getStateName().equals(parts[2].toUpperCase())){
+                            isPart2Exist=true;
+                            break;
+                        }
+                    }
+                    if(!isPart1Exist){
+                        errors.add("Line "+lineNum+ " Invalid state " + parts[1].toUpperCase());
+                    }
+                    if(!isPart2Exist){
+                        errors.add("Line "+lineNum+" Invalid state " + parts[2].toUpperCase());
+                    }
+                }
+                errors.add("Line "+lineNum+ " comma or semicolon expected");
+                continue;
+
+            }
             String symbolStr = parts[0];
-            for (State s : states) {
-                if (s.getStateName().equalsIgnoreCase(symbolStr)) {
-                    errors.add("Warning: " + symbolStr + " is both a symbol and a state");
+            String currentStateStr = parts[1].replace(",", "").toUpperCase();
+            String nextStateStr = parts[2].replace(",", "").toUpperCase();
+
+            boolean validSymbol = true;
+            boolean validCurrentState = true;
+            boolean validNextState = true;
+
+            if (!isAlphaNumeric(symbolStr) || symbolStr.length() != 1) {
+                errors.add("Line "+lineNum+ " invalid symbol " + symbolStr);
+                validSymbol = false;
+            }
+
+            Symbol symbolObj = null;
+            for (Symbol s : symbols) {
+                if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
+                    symbolObj = s;
                     break;
                 }
             }
-        }
+            if (symbolObj == null) {
+                errors.add("Line "+lineNum+" invalid symbol " + symbolStr);
+                validSymbol = false;
+            }
 
+            State currentStateObj = null;
+            State nextStateObj = null;
 
-        if (parts.length != 3) {
-            if (parts.length >= 2 && isAlphaNumeric(parts[1])) {
-                boolean isPart1Exist=false;
-                boolean isPart2Exist=false;
+            for (State s : states) {
+                if (s.getStateName().equalsIgnoreCase(currentStateStr)) {
+                    currentStateObj = s;
+                }
+                if (s.getStateName().equalsIgnoreCase(nextStateStr)) {
+                    nextStateObj = s;
+                }
+            }
+            if (currentStateObj == null) {
+                errors.add("Line "+lineNum+" invalid state " + currentStateStr);
+                validCurrentState = false;
+            }
+            if (nextStateObj == null) {
+                errors.add("Line "+lineNum+ " invalid state " + nextStateStr);
+                validNextState = false;
+            }
 
-                for(State state : states) {
-                    if (state.getStateName().equals(parts[1].toUpperCase())) {
-                        isPart1Exist = true;
-                        break;
+            if (validSymbol && validCurrentState && symbolObj != null && currentStateObj != null) {
+                Map<Symbol, State> innerMap = transitions.get(currentStateObj);
+                if (innerMap == null) {
+                    innerMap = new HashMap<>();
+                    transitions.put(currentStateObj, innerMap);
+                }
+
+                if (innerMap.containsKey(symbolObj)) {
+                    State existingTarget = innerMap.get(symbolObj);
+                    if (validNextState && !existingTarget.equals(nextStateObj)) {
+                    errors.add("Line "+lineNum+" transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                    } else if (!validNextState) {
+                        errors.add("Line "+lineNum+" transition already exists for <" + symbolStr + "," + currentStateStr + ">");
                     }
                 }
-                for(State state: states){
-                    if(state.getStateName().equals(parts[2].toUpperCase())){
-                        isPart2Exist=true;
-                        break;
-                    }
-                }
-                if(!isPart1Exist){
-                    errors.add("Invalid state " + parts[1].toUpperCase());
-                }
-                if(!isPart2Exist){
-                    errors.add("Invalid state " + parts[2].toUpperCase());
-                }
-
-            }
-            errors.add("comma or semicolon expected");
-            continue;
-
-        }
-        
-        String symbolStr = parts[0];
-        String currentStateStr = parts[1].toUpperCase();
-        String nextStateStr = parts[2].toUpperCase();
-
-        boolean validSymbol = true;
-        boolean validCurrentState = true;
-        boolean validNextState = true;
-
-        if (!isAlphaNumeric(symbolStr) || symbolStr.length() != 1) {
-            errors.add("invalid symbol " + symbolStr);
-            validSymbol = false;
-        }
-
-        Symbol symbolObj = null;
-        for (Symbol s : symbols) {
-            if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
-                symbolObj = s;
-                break;
-            }
-        }
-        if (symbolObj == null) {
-            errors.add("invalid symbol " + symbolStr);
-            validSymbol = false;
-        }
-
-        State currentStateObj = null;
-        State nextStateObj = null;
-
-        for (State s : states) {
-            if (s.getStateName().equalsIgnoreCase(currentStateStr)) {
-                currentStateObj = s;
-            }
-            if (s.getStateName().equalsIgnoreCase(nextStateStr)) {
-                nextStateObj = s;
-            }
-        }
-
-        if (currentStateObj == null) {
-            errors.add("invalid state " + currentStateStr);
-            validCurrentState = false;
-        }
-        if (nextStateObj == null) {
-            errors.add("invalid state " + nextStateStr);
-            validNextState = false;
-        }
-
-        if (validSymbol && validCurrentState && symbolObj != null && currentStateObj != null) {
-            Map<Symbol, State> innerMap = transitions.get(currentStateObj);
-            if (innerMap == null) {
-                innerMap = new HashMap<>();
-                transitions.put(currentStateObj, innerMap);
-            }
-
-            if (innerMap.containsKey(symbolObj)) {
-                State existingTarget = innerMap.get(symbolObj);
-                if (validNextState && !existingTarget.equals(nextStateObj)) {
-                    errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
-                } else if (!validNextState) {
-                    errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                // Sadece geçerli state varsa ekliyor
+                if (validNextState) {
+                    innerMap.put(symbolObj, nextStateObj);
                 }
             }
-            // Sadece geçerli state varsa ekliyor
-            if (validNextState) {
-                innerMap.put(symbolObj, nextStateObj);
-            }
-        }
 
-    }
-        if (!errors.isEmpty() && logger.isLogActive()) {
-            StringBuilder errorMsg = new StringBuilder("Error: ");
-            for (int i = 0; i < errors.size(); i++) {
-                errorMsg.append(errors.get(i));
-                if (i < errors.size() - 1) errorMsg.append(". ");
+        }
+        if (!errors.isEmpty()) {
+            for (String err : errors) {
+                System.out.println(err);
             }
-            logger.writeToLog(errorMsg.toString());
+            if (logger.isLogActive()) {
+                StringBuilder errorMsg = new StringBuilder();
+                for (int i = 0; i < errors.size(); i++) {
+                    errorMsg.append(errors.get(i));
+                    if (i < errors.size() - 1) errorMsg.append(". ");
+                }
+                logger.writeToLog(errorMsg.toString());
+            }
             errors.clear();
         }
-
-
-
 
     }
     private void load(String[] commandArr, String originalCommand) {
@@ -466,24 +489,39 @@ public class BaseFiniteStateMachine implements Serializable {
                 return;
             }
 
-            int lineNum = 0;
-            if (!originalCommand.contains(";")) {
-                System.out.println("Warning: semicolon expected");
-                if (logger.isLogActive()) {
-                    logger.writeToLog("Line " + lineNum + ": Warning: semicolon expected");
-                }
-            }
+              int lineNum = 0;
+
             StringBuilder multiLineCommand = new StringBuilder();
             boolean isWaitingForSemicolon = false;
 
+
+            boolean isInsideTransitions=false;
             for (String rawLine : lines) {
                 lineNum++;
                 String trimmedLine = rawLine.trim();
 
-                // Yorum veya boş satır ise atla
+
                 if (trimmedLine.isEmpty() || trimmedLine.startsWith(";")) continue;
 
                 boolean containsSemicolon = rawLine.contains(";");
+                String trimmedCmd = trimmedLine.toLowerCase();
+
+
+                if (trimmedCmd.startsWith("transitions")) {
+                    isInsideTransitions = true;
+                }
+
+                if (containsSemicolon && isInsideTransitions) {
+                    isInsideTransitions = false;
+                }
+
+                if (!containsSemicolon && !isInsideTransitions) {
+                    String warn = "Line " + lineNum + ": Warning: semicolon expected";
+                    System.out.println(warn);
+                    if (logger.isLogActive()) {
+                        logger.writeToLog(warn);
+                    }
+                }
 
                 int semicolonIndex = trimmedLine.indexOf(';');
                 if (semicolonIndex != -1) {
@@ -505,9 +543,9 @@ public class BaseFiniteStateMachine implements Serializable {
                         String command = rawCommand.trim();
                         if (!command.isEmpty()) {
                             try {
-                                commandChecker(new String[]{command}, command);
+                                commandChecker(new String[]{command}, command,lineNum);
                             } catch (Exception e) {
-                                String errMsg = "Error at line " + lineNum + ": " + e.getMessage();
+                                String errMsg = "Line " + lineNum + ": " + e.getMessage();
                                 System.out.println(errMsg);
                                 if (logger.isLogActive()) logger.writeToLog(errMsg);
                             }
@@ -713,7 +751,15 @@ System.out.println();
 
     }
 
-    public void compile(String commandArr[]) {
+    public void compile(String[]commandArr) {
+        if (symbols.isEmpty() || states.isEmpty() || initialState == null || finalState.isEmpty() || transitions.isEmpty()) {
+            String error = "ERROR: FSM is incomplete. Cannot compile.";
+            System.out.println(error);
+            if (logger.isLogActive()) {
+                logger.writeToLog(error);
+            }
+            return;
+        }
         if (commandArr.length != 2) {
             System.out.println("Warning: COMPILE command requires a filename");
             return;
