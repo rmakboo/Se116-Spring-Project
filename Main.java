@@ -12,11 +12,15 @@ public class Main {
         System.out.println("FSM DESIGNER " + version + " " + dateTime);
         BaseFiniteStateMachine fsm = new BaseFiniteStateMachine();
         String text = "";
-        while (fsm.isRunning()){
-            text = fsm.getInput();
-            fsm.commandChecker(fsm.inputModifier(text),text);
-            //second parameter will be removed. inputModified method already splits the input from ';'.
+        while (fsm.isRunning()) {
+            String rawInput = fsm.getInput(); // kullanıcının yazdığı şey
+            String[] commandArrList = fsm.inputModifier(rawInput);
+            for (String command : commandArrList) {
+                fsm.commandChecker(new String[]{command}, command,-1); //  burada originalCommand = command
+
+            }
         }
+
 
     }
 }

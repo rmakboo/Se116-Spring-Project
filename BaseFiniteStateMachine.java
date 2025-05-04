@@ -1,19 +1,18 @@
-import java.io.FileOutputStream;
-
-import java.io.IOException;
-import java.io.ObjectOutputStream;
+import java.io.*;
 import java.util.*;
 
-public class BaseFiniteStateMachine {
+public class BaseFiniteStateMachine implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private String[] acceptableCommands;
     private boolean running;
-    private Set<Symbol> symbols = new HashSet<>();
+    private Set<Symbol> symbols = new LinkedHashSet<>();
     private Map<State, Map<Symbol, State>> transitions = new HashMap<>();//daha efektif bir kullanım?
-    private Set<State> states = new HashSet<>();
+    private Set<State> states = new LinkedHashSet<>();
     private State initialState;
-    private State finalState;
-    private FileOperations logger = new FileOperations();
+    private List<State> finalState=new ArrayList<>();
+    private transient FileOperations logger = new FileOperations();
 
     public BaseFiniteStateMachine() {
         //Clear, Execute , Exit , Print and Compile methods
@@ -30,7 +29,7 @@ public class BaseFiniteStateMachine {
         String command = commandArr[0].split(" ")[0].toLowerCase();
         //Specialized for transitions method
         if (command.equals("transitions")) {
-            commandArr = commandArr[0].split(command + " ");
+            commandArr = commandArr[0].toLowerCase().split(command + " ");
         } else {
             commandArr = commandArr[0].split(" ");
         }
@@ -133,7 +132,8 @@ public class BaseFiniteStateMachine {
 
         } else {
             //commandArr --> { 'SYMBOLS', '1' , '2' , '3' }
-            for (int i = commandArr.length - 1; i > 0; i--) {
+            List<String> invalidSymbols = new ArrayList<>();
+            for (int i = 1; i < commandArr.length; i++) {
 
                 boolean isValid = true;
                 String symbolName = commandArr[i];
@@ -147,14 +147,25 @@ public class BaseFiniteStateMachine {
                 }
                 if (isValid) { //new symbol
 
-                    if (isAlphaNumeric(symbolName)) {
+                    if (isAlphaNumeric(symbolName)&& symbolName.length()==1) {
                         Symbol temp = new Symbol(symbolName);
                         symbols.add(temp);
                     } else {
-                        System.out.println("Warning: invalid symbol " + symbolName);
+                        invalidSymbols.add(symbolName);
                     }
                 }
             }
+            if (!invalidSymbols.isEmpty()) {
+                System.out.print("Warning: invalid symbols ");
+                for (int i = 0; i < invalidSymbols.size(); i++) {
+                    System.out.print(invalidSymbols.get(i));
+                    if (i < invalidSymbols.size() - 1) {
+                        System.out.print(", ");
+                    }
+                }
+                System.out.println();
+            }
+
         }
     }//✅
 
@@ -178,21 +189,20 @@ public class BaseFiniteStateMachine {
             int length = commandArr.length;
 
             for (int i = 1; i < length; i++) { //alphanumeric check
+                String stateName=commandArr[i].toUpperCase();
                 boolean isValid = true;
-                if (!isAlphaNumeric(commandArr[i])) {
-                    System.out.println("Warning: invalid state " + commandArr[i]);
-
+                if (!isAlphaNumeric(stateName)) {
+                    System.out.println("Warning: invalid state " + stateName);
                 } else {
                     for (State state : states) {
-
-                        if (state.getStateName().equals(commandArr[i])) {
-                            System.out.println("Warning: " + commandArr[i] + " was already declared as a state");
+                        if (state.getStateName().equals(stateName)) {
+                            System.out.println("Warning: " + stateName + " was already declared as a state");
 
                             isValid = false;
                         }
                     }
                     if (isValid) { //new State
-                        states.add(new State(commandArr[i]));
+                        states.add(new State(stateName));
                     }
                 }
             }
@@ -203,154 +213,185 @@ public class BaseFiniteStateMachine {
         if (commandArr.length == 1) {
             System.out.println("Warning: there were no final states that were declared");
         } else {
-            List<String> invalidFinalState = new ArrayList<>();
             for (int i = 1; i < commandArr.length; i++) {
-                String stateName = commandArr[i];
+                String stateName = commandArr[i].toUpperCase();
                 if (!isAlphaNumeric(stateName)) {
-                    invalidFinalState.add(stateName);
-                } else {
-                    boolean isAlreadyDeclared = false;
-                    for (State state : states) {
-                        if (state.getStateName().equals(stateName)) {
-                            if (!state.isFinalState()) {
-                                state.setFinalState(true); // mevcutsa final yap
-                                System.out.println("Warning: " + stateName + " was already declared as a state, now marked as final state");
-                            } else {
-                                System.out.println("Warning: " + stateName + " was already declared as final state");
-                            }
-                            isAlreadyDeclared = true;
-                            break;
-                        }
-                    }
-                    if (!isAlreadyDeclared) {
-                        State newFinalState = new State(stateName);
-                        newFinalState.setFinalState(true);
-                        states.add(newFinalState);
-                        System.out.println(newFinalState.getStateName() + " declared as a final state");
+                    System.out.println("Warning: invalid state " + stateName);
+                    continue;
+                }
+
+                State newFinal = new State(stateName);
+                boolean isAlreadyDeclared = false;
+
+
+                for (State s : states) {
+                    if (s.getStateName().equals(stateName)) {
+                        newFinal = s;
+                        isAlreadyDeclared=true;
+                        break;
                     }
                 }
-            }
-            if (!invalidFinalState.isEmpty()) {
-                System.out.print("Warning: invalid states ");
-                boolean isFirst = true;
-                for (String invalidState : invalidFinalState) {
-                    if (!isFirst) System.out.print(",");
-                    System.out.print(invalidState);
-                    isFirst = false;
+
+                if (!isAlreadyDeclared) {
+                    System.out.println("Warning: "+stateName+ " was not previously declared as a state");
+                    states.add(newFinal); // otomatik ekle ama uyarı verme
                 }
-                System.out.println();
+
+
+
+                newFinal.setFinalState(true);
+                finalState.add(newFinal);
             }
         }
-    }//✅
+    }
 
     private void initialState(String[] commandArr) {
         if (commandArr.length != 2)
             System.out.println("Warning : Only one state can be declared as initial-state!");
-        else if (!isAlphaNumeric(commandArr[commandArr.length - 1]))
-            System.out.println("Warning : invalid state " + commandArr[commandArr.length - 1]);
+        else if (!isAlphaNumeric(commandArr[1]))
+            System.out.println("Warning : invalid state " + commandArr[1]);
         else {
-            initialState = new State(commandArr[commandArr.length - 1]);
+            String stateName = commandArr[1].toUpperCase();
+            State newInitial = new State(stateName);
+
             boolean isAlreadyDeclared = false;
             for (State state : states) {
-                if (initialState.getStateName().equals(state.getStateName())) {
+                if (state.getStateName().equals(stateName)) {
                     isAlreadyDeclared = true;
+                    newInitial = state; // var olan state'i kullan
                     break;
                 }
             }
+
             if (!isAlreadyDeclared) {
-                states.add(initialState);
-                System.out.println("Warning: " + initialState + " was not previously declared as a state");
+                System.out.println("Warning: "+stateName+ " was not previously declared as a state");
+                states.add(newInitial);
+            }
+
+            initialState = newInitial;
+        }
+    }
+
+private void transitions(String[] commandArr) {
+    if (commandArr.length < 2) {
+        System.out.println("Warning: TRANSITIONS command requires transition data");
+        return;
+    }
+
+    List<String> errors = new ArrayList<>();
+    String[] transitionEntries = commandArr[1].trim().split("\\s*,\\s*");
+
+    for (String entry : transitionEntries) {
+        entry = entry.trim();
+        if (entry.isEmpty()) continue;
+
+        String[] parts = entry.split("\\s+");
+        if (parts.length != 3) {
+            if (parts.length >= 2 && isAlphaNumeric(parts[1])) {
+                boolean isPart1Exist=false;
+                boolean isPart2Exist=false;
+
+                for(State state : states) {
+                    if (state.getStateName().equals(parts[1].toUpperCase())) {
+                        isPart1Exist = true;
+                        break;
+                    }
+                }
+                for(State state: states){
+                    if(state.getStateName().equals(parts[2].toUpperCase())){
+                        isPart2Exist=true;
+                        break;
+                    }
+                }
+                if(!isPart1Exist){
+                    errors.add("Invalid state " + parts[1].toUpperCase());
+                }
+                if(!isPart2Exist){
+                    errors.add("Invalid state " + parts[2].toUpperCase());
+                }
+
+            }
+            errors.add("comma or semicolon expected");
+            continue;
+        }
+        
+        String symbolStr = parts[0];
+        String currentStateStr = parts[1].toUpperCase();
+        String nextStateStr = parts[2].toUpperCase();
+
+        boolean validSymbol = true;
+        boolean validCurrentState = true;
+        boolean validNextState = true;
+
+        if (!isAlphaNumeric(symbolStr) || symbolStr.length() != 1) {
+            errors.add("invalid symbol " + symbolStr);
+            validSymbol = false;
+        }
+
+        Symbol symbolObj = null;
+        for (Symbol s : symbols) {
+            if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
+                symbolObj = s;
+                break;
             }
         }
-    }//✅
-
-    private void transitions(String[] commandArr) {
-        if (commandArr.length < 2) {
-            System.out.println("Warning: TRANSITIONS command requires transition data");
-            return;
+        if (symbolObj == null) {
+            errors.add("invalid symbol " + symbolStr);
+            validSymbol = false;
         }
 
-        // Remove leading/trailing whitespaces and split by commas
-        String[] transitionEntries = commandArr[1].trim().split(",");
+        State currentStateObj = null;
+        State nextStateObj = null;
 
-        for (String entry : transitionEntries) {
-            entry = entry.trim();
-            if (entry.isEmpty()) continue;
-
-            String[] parts = entry.split("\\s+");
-            if (parts.length != 3) {
-                System.out.println("Invalid transition format: " + entry);
-                continue;
+        for (State s : states) {
+            if (s.getStateName().equalsIgnoreCase(currentStateStr)) {
+                currentStateObj = s;
             }
-
-            String symbolStr = parts[0];
-            String currentStateStr = parts[1];
-            String nextStateStr = parts[2];
-
-            // Check if symbol is valid
-            if (symbolStr.length() != 1 || !isAlphaNumeric(symbolStr)) {
-                System.out.println("Warning: invalid symbol " + symbolStr);
-                continue;
+            if (s.getStateName().equalsIgnoreCase(nextStateStr)) {
+                nextStateObj = s;
             }
+        }
 
-            // Check if states are valid
-            if (!isAlphaNumeric(currentStateStr) || !isAlphaNumeric(nextStateStr)) {
-                System.out.println("Warning: invalid state(s) in transition " + entry);
-                continue;
-            }
+        if (currentStateObj == null) {
+            errors.add("invalid state " + currentStateStr);
+            validCurrentState = false;
+        }
+        if (nextStateObj == null) {
+            errors.add("invalid state " + nextStateStr);
+            validNextState = false;
+        }
 
-            // Find or reject symbol
-            Symbol symbolObj = null;
-            for (Symbol s : symbols) {
-                if (s.getSymbolName().equalsIgnoreCase(symbolStr)) {
-                    symbolObj = s;
-                    break;
-                }
-            }
-            if (symbolObj == null) {
-                System.out.println("Warning: invalid symbol " + symbolStr);
-                continue;
-            }
-
-            // Find or reject states
-            State currentStateObj = null;
-            State nextStateObj = null;
-
-            for (State s : states) {
-                if (s.getStateName().equalsIgnoreCase(currentStateStr)) {
-                    currentStateObj = s;
-                }
-                if (s.getStateName().equalsIgnoreCase(nextStateStr)) {
-                    nextStateObj = s;
-                }
-            }
-
-            if (currentStateObj == null) {
-                System.out.println("Warning: invalid state " + currentStateStr);
-                continue;
-            }
-            if (nextStateObj == null) {
-                System.out.println("Warning: invalid state " + nextStateStr);
-                continue;
-            }
-
-            // Transition map oluşturuluyor
+        if (validSymbol && validCurrentState && symbolObj != null && currentStateObj != null) {
             Map<Symbol, State> innerMap = transitions.get(currentStateObj);
             if (innerMap == null) {
                 innerMap = new HashMap<>();
                 transitions.put(currentStateObj, innerMap);
             }
 
-            // Eğer daha önce bu transition eklenmişse uyarı ver
             if (innerMap.containsKey(symbolObj)) {
-
-                System.out.println("Warning: transition already exists for <" + symbolStr + ", " + currentStateStr + ">.");
+                State existingTarget = innerMap.get(symbolObj);
+                if (validNextState && !existingTarget.equals(nextStateObj)) {
+                    errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                } else if (!validNextState) {
+                    errors.add("transition already exists for <" + symbolStr + "," + currentStateStr + ">");
+                }
             }
-
-            // Transition kaydı
-            innerMap.put(symbolObj, nextStateObj);
+            // Sadece geçerli state varsa ekliyor
+            if (validNextState) {
+                innerMap.put(symbolObj, nextStateObj);
+            }
         }
     }
+
+    if (!errors.isEmpty()) {
+        System.out.print("Error: ");
+        for (int i = 0; i < errors.size(); i++) {
+            System.out.print(errors.get(i));
+            if (i < errors.size() - 1) System.out.print(". ");
+        }
+        System.out.println();
+    }
+}
 
 
     private void load(String[] commandArr) {
@@ -436,37 +477,70 @@ public class BaseFiniteStateMachine {
     //
 
     public void execute(String[] commandArr) {
-        State currentState = initialState;
         if (commandArr.length != 2) {
             System.out.println("err");
-        } else {
-            char[] charArray = commandArr[1].toCharArray();
-            //Checking symbols
-            boolean isValid = false;
-            Symbol tempSymbol = null;
-            for (char character : charArray) {
-                for (Symbol symbol : symbols) {
-                    isValid = false;
-                    if (symbol.getSymbolName().equals(Character.toString(character))) {
-                        tempSymbol = symbol;
-                        isValid = true;
-                        break;
-                    }
-                }
-                if (!isValid) {
-                    System.out.println("err" + character);
-                } else {
-                    for (int i = 0; i < charArray.length; i++) {
-                        Map<Symbol, State> innerMap = transitions.get(currentState);
-                        finalState = innerMap.get(tempSymbol);
-
-                    }
-                }
-            }
+            return;
         }
 
+        if (initialState == null) {
+            System.out.println("err: no initial state");
+            return;
+        }
 
+        boolean hasFinalState = false;
+        for (State s : states) {
+            if (s.isFinalState()) {
+                hasFinalState = true;
+                break;
+            }
+        }
+        if (!hasFinalState) {
+            System.out.println("Warning: no final states declared");
+            return;
+        }
+
+        State currentState = initialState;
+        char[] inputChars = commandArr[1].toCharArray();
+        List<String> stateSequence = new ArrayList<>();
+        stateSequence.add(currentState.getStateName());
+
+        for (char ch : inputChars) {
+            Symbol matchedSymbol = null;
+            for (Symbol s : symbols) {
+                if (s.getSymbolName().equalsIgnoreCase(Character.toString(ch))) {
+                    matchedSymbol = s;
+                    break;
+                }
+            }
+
+            if (matchedSymbol == null) {
+                System.out.println("err" + ch);
+                return;
+            }
+
+            Map<Symbol, State> innerMap = transitions.get(currentState);
+            if (innerMap == null || !innerMap.containsKey(matchedSymbol)) {
+                System.out.println("no");
+                return;
+            }
+
+            currentState = innerMap.get(matchedSymbol);
+            stateSequence.add(currentState.getStateName());
+        }
+
+        for (String stateName : stateSequence) {
+            System.out.print(stateName + " ");
+        }
+
+        if (currentState.isFinalState()) {
+            System.out.println("YES");
+        } else {
+            System.out.println("NO");
+        }
     }
+
+
+
 
     public void print() {
         ArrayList<Symbol> symbolsArrayList = new ArrayList<>();
@@ -525,20 +599,21 @@ public class BaseFiniteStateMachine {
         System.out.println();
 
         System.out.print("TRANSITIONS");
-        boolean first = true;
-        for (State current : transitions.keySet()) { //ArrayList Map ile degistirildi
-            Map<Symbol, State> innerMap = transitions.get(current);
-            for (Symbol symbol : innerMap.keySet()) {
-                if (first) {
-                    System.out.print(" ");
-                    first = false;
-                } else {
-                    System.out.print(", ");
-                }
-                System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
-            }
+boolean first = true;
+for (State current : transitions.keySet()) {
+    Map<Symbol, State> innerMap = transitions.get(current);
+    for (Symbol symbol : innerMap.keySet()) {
+        if (first) {
+            System.out.print(" ");
+            first = false;
+        } else {
+            System.out.print(", ");
         }
-        System.out.println();
+        System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
+    }
+}
+System.out.println();
+
     }
 
     public void compile(String commandArr[]) {
@@ -565,10 +640,10 @@ public class BaseFiniteStateMachine {
 
     public void clear() {
         transitions = new HashMap<>();
-        symbols = new HashSet<>();
-        states = new HashSet<>();
+        symbols = new LinkedHashSet<>();
+        states = new LinkedHashSet<>();
         initialState = null;
-        finalState = null;
+        finalState = new ArrayList<>();
     }
 }
 
