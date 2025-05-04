@@ -314,7 +314,6 @@ private void transitions(String[] commandArr) {
             errors.add("comma or semicolon expected");
             continue;
         }
-        
         String symbolStr = parts[0];
         String currentStateStr = parts[1].toUpperCase();
         String nextStateStr = parts[2].toUpperCase();
@@ -396,30 +395,15 @@ private void transitions(String[] commandArr) {
 
     private void load(String[] commandArr) {
         if (commandArr.length < 2) {
-            System.out.println("Warning: LOAD command requires a filename ");
+            System.out.println("Warning: LOAD command requires a filename");
             return;
         }
 
-        String filename = commandArr[1];
+        String filename = commandArr[1].trim();
 
-
-        if (filename.endsWith(".txt")) {
-            List<String> commands = logger.readFromTextFile(filename);
-            if (commands != null) {
-                for (String commandLine : commands) {
-                    if (!commandLine.trim().isEmpty()) {
-                        try {
-                            commandChecker(new String[]{commandLine}, commandLine);
-                        } catch (IOException e) {
-                            System.out.println("Error during command execution: " + commandLine);
-                        }
-                    }
-                }
-            }
-        } else if (filename.endsWith(".fs")) {
+        if (filename.endsWith(".fs")) {
             BaseFiniteStateMachine loadedFSM = logger.readFromBinaryFile(filename);
             if (loadedFSM != null) {
-                // Mevcut FSM'i güncellemek için alanları kopyalayalandı
                 this.symbols = loadedFSM.symbols;
                 this.states = loadedFSM.states;
                 this.transitions = loadedFSM.transitions;
@@ -427,18 +411,63 @@ private void transitions(String[] commandArr) {
                 this.finalState = loadedFSM.finalState;
 
                 try {
-                    logger.logStop(); // Eğer aktifse kapat
+                    logger.logStop();
                 } catch (IOException e) {
-                    System.out.println("Warning: Error stopping previous logger");
+                    System.out.println("Warning: Failed to stop previous logger.");
                 }
-                this.logger = new FileOperations(); // YENİ bir boş logger yarat
-                System.out.println("FSM loaded from binary file ");
+
+                this.logger = new FileOperations();
+                System.out.println("FSM loaded from binary file");
+            }
+        } else if (filename.endsWith(".txt")) {
+            List<String> lines = logger.readFromTextFile(filename);
+            if (lines != null) {
+                int lineNum = 0;
+                StringBuilder multiLineCommand = new StringBuilder();
+
+                for (String rawLine : lines) {
+                    lineNum++;
+                    String trimmed = rawLine.trim();
+                    if (trimmed.isEmpty() || trimmed.startsWith(";")) continue;
+
+                    int semicolonIndex = trimmed.indexOf(';');
+                    if(semicolonIndex !=-1){
+                        trimmed= trimmed.substring(0,semicolonIndex).trim();
+                    }
+
+                    if(!trimmed.isEmpty()){
+                        multiLineCommand.append(trimmed).append(" ");
+                    }
+
+
+
+                    if (rawLine.contains(";")) {
+                        String fullCommand = multiLineCommand.toString().trim();
+                        multiLineCommand.setLength(0);
+
+                        String[] commandsInLine = fullCommand.split(";");
+
+                        for (String rawCommand : commandsInLine) {
+                            String command = rawCommand.trim();
+                            if (!command.isEmpty()) {
+                                try {
+                                    commandChecker(new String[]{command}, command);
+                                } catch (Exception e) {
+                                    System.out.println("Error at line " + lineNum + ": " + e.getMessage());
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                System.out.println("Error: Could not read text file: " + filename);
             }
         } else {
-            System.out.println("LOAD Warning: Invalid file extension. Only .txt or .fs allowed ");
+            System.out.println("Warning: LOAD supports only .fs or .txt files");
         }
-
     }
+
+
 
 
     public String getInput() {
