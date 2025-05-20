@@ -1,10 +1,9 @@
-import org.w3c.dom.ls.LSOutput;
 
 import java.io.*;
 import java.util.*;
 
 public class BaseFiniteStateMachine implements Serializable {
-    @Serial
+
     private static final long serialVersionUID = 1L;
 
     private String[] acceptableCommands;
@@ -28,13 +27,13 @@ public class BaseFiniteStateMachine implements Serializable {
 
 
         // commandArr = ['Symbols','1' ,'2','3']
-        String command = commandArr[0].split(" ")[0].toLowerCase();
+        String command = commandArr[0].split(" ")[0].toLowerCase(Locale.ROOT);
         //Specialized for transitions method
         if (command.equals("transitions")) {
-            commandArr = commandArr[0].toLowerCase().split(command + " ");
+            commandArr = new String[]{"transitions", commandArr[0].substring("transitions".length()).trim()};
         } else {
 
-            commandArr = commandArr[0].split(" ");
+            commandArr = commandArr[0].split("\\s+");
 
         }
 
@@ -88,7 +87,7 @@ public class BaseFiniteStateMachine implements Serializable {
             default:
                 String warning="";
                 if(lineNum>0) {
-                     warning = "Line " + lineNum + " Warning: invalid command";
+                    warning = "Line " + lineNum + " Warning: invalid command";
                 }else{
                     warning = "Warning: invalid command";
                 }
@@ -188,7 +187,7 @@ public class BaseFiniteStateMachine implements Serializable {
             if (!invalidSymbols.isEmpty()) {
                 StringBuilder warn= new StringBuilder();
                 if(lineNum>0) {
-                     warn = new StringBuilder("Line " + lineNum + " Warning: invalid symbols ");
+                    warn = new StringBuilder("Line " + lineNum + " Warning: invalid symbols ");
                 }else{
                     warn = new StringBuilder("Warning: invalid symbols ");
                 }
@@ -224,7 +223,7 @@ public class BaseFiniteStateMachine implements Serializable {
         } else {
             int length = commandArr.length;
             for (int i = 1; i < length; i++) {
-                String stateName=commandArr[i].replace(",", "").toUpperCase();
+                String stateName=commandArr[i].replace(",", "").toUpperCase(Locale.ROOT);
                 boolean isValid = true;
                 if (!isAlphaNumeric(stateName)) {
                     if(lineNum>0) {
@@ -239,7 +238,7 @@ public class BaseFiniteStateMachine implements Serializable {
                 }
 
                 for (String cmd : acceptableCommands) {
-                    if (cmd.equalsIgnoreCase(stateName.toLowerCase())) {
+                    if (cmd.equalsIgnoreCase(stateName.toLowerCase(Locale.ROOT))) {
                         if(lineNum>0) {
                             System.out.println("Line " + lineNum + " Warning: " + stateName + " cannot be used as a state name (reserved command)");
                         }else{
@@ -302,7 +301,7 @@ public class BaseFiniteStateMachine implements Serializable {
             }
         } else {
             for (int i = 1; i < commandArr.length; i++) {
-                String stateName = commandArr[i].replace(",","").toUpperCase();
+                String stateName = commandArr[i].replace(",","").toUpperCase(Locale.ROOT);
                 if (!isAlphaNumeric(stateName)) {
                     if(lineNum>0) {
                         System.out.println("Line " + lineNum + " Warning: invalid state " + stateName);
@@ -375,7 +374,7 @@ public class BaseFiniteStateMachine implements Serializable {
             }
         }
         else {
-            String stateName = commandArr[1].replace(",", "").toUpperCase();
+            String stateName = commandArr[1].replace(",", "").toUpperCase(Locale.ROOT);
             State newInitial = new State(stateName);
 
             boolean isAlreadyDeclared = false;
@@ -430,7 +429,7 @@ public class BaseFiniteStateMachine implements Serializable {
                     errors.add("unexpected comma character");
                 }
             }
-        // Eğer sembol aynı zamanda state adıysa uyarı ver
+            // Eğer sembol aynı zamanda state adıysa uyarı ver
 
             if (parts.length >= 1) {
                 String symbolStr = parts[0].replace(",", "");
@@ -455,30 +454,30 @@ public class BaseFiniteStateMachine implements Serializable {
                     boolean isPart2Exist=false;
 
                     for(State state : states) {
-                        if (state.getStateName().equals(parts[1].toUpperCase())) {
+                        if (state.getStateName().equals(parts[1].toUpperCase(Locale.ROOT))) {
                             isPart1Exist = true;
                             break;
                         }
                     }
                     for(State state: states){
-                        if(state.getStateName().equals(parts[2].toUpperCase())){
+                        if(state.getStateName().equals(parts[2].toUpperCase(Locale.ROOT))){
                             isPart2Exist=true;
                             break;
                         }
                     }
                     if(!isPart1Exist){
                         if(lineNum>0) {
-                            errors.add("Line " + lineNum + " Invalid state " + parts[1].toUpperCase());
+                            errors.add("Line " + lineNum + " Invalid state " + parts[1].toUpperCase(Locale.ROOT));
                         }else {
-                            errors.add("Invalid state " + parts[1].toUpperCase());
+                            errors.add("Invalid state " + parts[1].toUpperCase(Locale.ROOT));
 
                         }
                     }
                     if(!isPart2Exist){
                         if(lineNum>0) {
-                            errors.add("Line " + lineNum + " Invalid state " + parts[2].toUpperCase());
+                            errors.add("Line " + lineNum + " Invalid state " + parts[2].toUpperCase(Locale.ROOT));
                         }else{
-                            errors.add("Invalid state " + parts[2].toUpperCase());
+                            errors.add("Invalid state " + parts[2].toUpperCase(Locale.ROOT));
 
                         }
                     }
@@ -493,8 +492,8 @@ public class BaseFiniteStateMachine implements Serializable {
 
             }
             String symbolStr = parts[0];
-            String currentStateStr = parts[1].replace(",", "").toUpperCase();
-            String nextStateStr = parts[2].replace(",", "").toUpperCase();
+            String currentStateStr = parts[1].replace(",", "").toUpperCase(Locale.ROOT);
+            String nextStateStr = parts[2].replace(",", "").toUpperCase(Locale.ROOT);
 
             boolean validSymbol = true;
             boolean validCurrentState = true;
@@ -640,7 +639,7 @@ public class BaseFiniteStateMachine implements Serializable {
                 return;
             }
 
-              int lineNum = 0;
+            int lineNum = 0;
 
             StringBuilder multiLineCommand = new StringBuilder();
             boolean isWaitingForSemicolon = false;
@@ -649,13 +648,13 @@ public class BaseFiniteStateMachine implements Serializable {
             boolean isInsideTransitions=false;
             for (String rawLine : lines) {
                 lineNum++;
-                String trimmedLine = rawLine.trim();
+                String trimmedLine = rawLine.replaceAll("[\\r\\n]+", "").trim();
 
 
                 if (trimmedLine.isEmpty() || trimmedLine.startsWith(";")) continue;
 
                 boolean containsSemicolon = rawLine.contains(";");
-                String trimmedCmd = trimmedLine.toLowerCase();
+                String trimmedCmd = trimmedLine.toLowerCase(Locale.ROOT);
 
 
                 if (trimmedCmd.startsWith("transitions")) {
@@ -686,7 +685,7 @@ public class BaseFiniteStateMachine implements Serializable {
                 if (containsSemicolon) {
                     isWaitingForSemicolon = false;
 
-                    String fullCommand = multiLineCommand.toString().trim();
+                    String fullCommand = multiLineCommand.toString().trim().replaceAll("\r", "");
                     multiLineCommand.setLength(0);
 
                     String[] commandsInLine = fullCommand.split(";");
@@ -726,7 +725,7 @@ public class BaseFiniteStateMachine implements Serializable {
         System.out.print("? ");
         String firstLine = input.nextLine().trim();
 
-        boolean isMultiline = firstLine.toLowerCase().startsWith("transitions");
+        boolean isMultiline = firstLine.toLowerCase(Locale.ROOT).startsWith("transitions");
 
         builder.append(firstLine).append(" ");
         if (!firstLine.contains(";") && isMultiline) {
@@ -925,20 +924,20 @@ public class BaseFiniteStateMachine implements Serializable {
         System.out.println();
 
         System.out.print("TRANSITIONS");
-boolean first = true;
-for (State current : transitions.keySet()) {
-    Map<Symbol, State> innerMap = transitions.get(current);
-    for (Symbol symbol : innerMap.keySet()) {
-        if (first) {
-            System.out.print(" ");
-            first = false;
-        } else {
-            System.out.print(", ");
+        boolean first = true;
+        for (State current : transitions.keySet()) {
+            Map<Symbol, State> innerMap = transitions.get(current);
+            for (Symbol symbol : innerMap.keySet()) {
+                if (first) {
+                    System.out.print(" ");
+                    first = false;
+                } else {
+                    System.out.print(", ");
+                }
+                System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
+            }
         }
-        System.out.print(symbol.getSymbolName() + " " + current.getStateName() + " " + innerMap.get(symbol).getStateName());
-    }
-}
-System.out.println();
+        System.out.println();
 
     }
 
@@ -968,6 +967,7 @@ System.out.println();
             logger.writeToLog("FSM compiled and saved to " + filename);
         } catch (IOException e) {
             System.out.println("ERROR: Failed to save FSM to file ");
+            System.out.println("Reason: " + e.getMessage());
         }
     }
 
@@ -981,4 +981,3 @@ System.out.println();
     }
 
 }
-

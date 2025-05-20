@@ -1,4 +1,5 @@
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,18 +47,24 @@ public class FileOperations {
 
     public List<String> readFromTextFile(String filename) {
         List<String> commands = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new FileReader(filename))) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(filename), StandardCharsets.UTF_8))) {
+
             String line;
             while ((line = reader.readLine()) != null) {
-                if (!line.trim().isEmpty()) {
-                    commands.add(line.trim());
+                // Satır sonu karakterlerini temizle
+                line = line.replaceAll("\r", "").trim();
+                if (!line.isEmpty()) {
+                    commands.add(line);
                 }
             }
+
         } catch (IOException e) {
             System.out.println("ERROR: Could not read from file: " + filename);
         }
         return commands;
     }
+
 
     public BaseFiniteStateMachine readFromBinaryFile(String filename) {
         try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename))) {

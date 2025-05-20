@@ -1,4 +1,5 @@
 import java.io.Serializable;
+import java.util.Locale;
 
 public class State implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -18,7 +19,7 @@ public class State implements Serializable {
 
     @Override
     public int hashCode() {
-        return stateName.toLowerCase().hashCode();
+        return stateName.toLowerCase(Locale.ROOT).hashCode();
     }
 
 

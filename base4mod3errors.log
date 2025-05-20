@@ -1,0 +1,28 @@
+Line 2 Warning: invalid symbols %, 33
+Line 3 Warning: invalid command
+Line 4 Warning: Q0 was not previously declared as a state
+Line 5 Warning: Q2 was not previously declared as a state
+Line 7: Warning: semicolon expected
+Line 8 Warning: TRANSITIONS cannot be used as a state name (reserved command)
+Line 8 Warning: 0 is both a symbol and a state
+Line 8 Warning: Q0 was already declared as a state
+Line 8 Warning: Q0 was already declared as a state
+Line 8 Warning: 0 was already declared as a state
+Line 8 Warning: 0 is both a symbol and a state
+Line 8 Warning: Q1 was already declared as a state
+Line 8 Warning: Q1 was already declared as a state
+Line 8 Warning: 0 was already declared as a state
+Line 8 Warning: 0 is both a symbol and a state
+Line 8 Warning: Q2 was already declared as a state
+Line 8 Warning: Q2 was already declared as a state
+Line 11 invalid symbol 2
+Line 11 invalid state Q4
+Line 11 transition already exists for <1,Q1>
+Line 11 invalid symbol 2
+Line 11 invalid symbol 3
+Line 11 invalid symbol 3
+Line 11 Invalid state Q
+Line 11 comma or semicolon expected
+Line 13 Error: Symbol '2' is not defined.
+FSM compiled and saved to base4mod3.fs
+Line 17: Warning: semicolon expected

@@ -1,8 +1,9 @@
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Locale;
 
 public class Symbol implements Serializable {
-    @Serial
+
     private static final long serialVersionUID = 1L;
     //Restores symbols
     private String symbolName;
@@ -24,7 +25,7 @@ public class Symbol implements Serializable {
 
     @Override
     public int hashCode() {
-        return symbolName.toLowerCase().hashCode();
+        return symbolName.toLowerCase(Locale.ROOT).hashCode();
     }
 
 
