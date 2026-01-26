@@ -53,7 +53,6 @@ Q0 Q0 Q1 Q2 YES
 
 Files Included:
 - All Java source files
-- fsm.jar file for execution
 - report.pdf with UML diagram, screenshots, and explanation
 
 
